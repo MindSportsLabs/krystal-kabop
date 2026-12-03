@@ -112,6 +112,8 @@ function candyArt(c,f,x,y,{scale=1,rotation=0,ghost=false,crack=false,blink=fals
   }
   c.restore();
 }
+let payout=null;
+let scoreRoll=null;
 function effect(kind,data){
   switch(kind){
     case "fire":recoil=clock;sound(470,.13,"triangle",.11,850);message="Candy in play";break;
@@ -138,6 +140,14 @@ function effect(kind,data){
         if(data.combos.length)message=data.combos.map(c=>c.name+" +"+c.points).join(" · ")+" · "+message;
         if(game.charge>=9)message+=" · Gush ready";
       }else if(message==="Candy in play")message="Aim for a group of three";
+      if(data.points>0 && !motion.matches){
+        scoreRoll={from:game.score-data.points-(data.state==="won"?500:0),to:game.score,at:clock};
+      }
+      if(data.timeBonus || data.combos.length){
+        payout={at:clock,title:data.combos.at(-1)?.name||"Bank Shot",points:data.points,bonus:data.timeBonus||0};
+        if(data.timeBonus)message+=" · +"+Math.round(data.timeBonus)+"s";
+        [523,659,784,1047].forEach((hz,i)=>sound(hz,.16,"triangle",.08,hz,i*.06));
+      }
       if(data.state==="won" || data.state==="lost"){
         resultAt=clock+(data.state==="won"&&!motion.matches?1450:220);
         if(data.state==="won"){
@@ -335,6 +345,34 @@ function render(){
     candyArt(ctx,game.current,x,y,{glow:game.armed,face:"loaded"});
   }
   drawEffects();drawGuide();
+  const age=payout?clock-payout.at:Infinity;
+  const urgent=game.remaining<=10&&game.state==="aim";
+  ctx.save();
+  for(let i=0;i<22;i++){
+    const lit=(i+(motion.matches?0:Math.floor(clock/(age<1250?70:240))))%5<2;
+    ctx.fillStyle=lit?(urgent?"#ff777a":age<1250?"#ffdc70":"#efb4ff"):"#573867";
+    for(const x of [6,414]){ctx.beginPath();ctx.arc(x,32+i*24,lit?2.6:1.6,0,Math.PI*2);ctx.fill();}
+  }
+  if(age<1250 && !overlay && game.state!=="flight"){
+    ctx.globalAlpha=motion.matches?1:Math.min(1,(1250-age)/220);
+    if(!motion.matches){
+      for(let i=0;i<30;i++){
+        const direction=i*2.39996, t=Math.min(1,age/1000);
+        const x=210+Math.cos(direction)*(85+70*t);
+        const y=318+Math.sin(direction)*(15+68*t)+30*t*t;
+        ctx.save();ctx.translate(x,y);ctx.rotate(direction+4*t);
+        ctx.fillStyle=i%3===0?"#91f6ff":i%3===1?"#ffd674":"#ff9be5";
+        ctx.fillRect(-2,-3,4*(1-t)+1,5);ctx.restore();
+      }
+    }
+    ctx.textAlign="center";ctx.font="900 17px system-ui";
+    ctx.fillStyle="#31133e";ctx.strokeStyle="#ffdf87";ctx.lineWidth=2;
+    ctx.beginPath();ctx.roundRect(91,296,238,49,12);ctx.fill();ctx.stroke();
+    ctx.fillStyle="#ffe6a0";ctx.fillText(payout.title.toUpperCase(),210,317);
+    ctx.font="bold 13px system-ui";ctx.fillStyle="#fff";
+    ctx.fillText("+"+payout.points.toLocaleString()+(payout.bonus?"    +"+Math.round(payout.bonus)+"s":""),210,336);
+  }
+  ctx.restore();
 }
 const flyingLayer=document.createElement("canvas");
 flyingLayer.setAttribute("aria-hidden","true");
@@ -371,7 +409,7 @@ function makeSlots(){
   });
 }
 const rules={
-  bank:"Bank Relay +300 · Match after hitting a wall and a bumper.",
+  bank:"Bank Relay +600 · Match after hitting a wall and a bumper.",
   turbo:"Turbo Chain +400 · Bounce falling candy off Turbo or the return gate during a shot that collects at least three.",
   forge:"Forge Loop +600 and +1× · Flip a falling candy into the gold bumper or trigger a secondary shatter during the same shot.",
   switch:"Switchback Streak +450 and +1× · Match off a bumper on consecutive shots. Bumpers swap sides after each shot."
@@ -379,6 +417,9 @@ const rules={
 function update(){
   $("score").textContent=game.score.toLocaleString();
   $("shots").textContent=game.shots;
+  $("timer").textContent=Math.ceil(game.remaining)+"s";
+  $("timer").parentNode.classList.toggle("urgent",game.remaining<=10);
+  $("trick").textContent=(game.trickComplete?"✓ ":"")+game.challenge.label+(game.level.rule==="bank"?" · "+Math.min(2,game.bankMatches)+"/2":"");
   $("loaded").textContent=CANDY[game.current]?.name||"—";
   $("next").textContent=CANDY[game.next]?.name||"";
   const aiming=game.state==="aim"&&!overlay;
@@ -417,7 +458,7 @@ function update(){
   dirty=false;
 }
 function show(kind){
-  overlay=kind;pointer=null;dirty=true;
+  last=performance.now();overlay=kind;pointer=null;dirty=true;
   const visible=Boolean(kind);
   $("overlay").hidden=!visible;$("overlay").dataset.view=kind||"";
   if(!visible){board.focus({preventScroll:true});return;}
@@ -426,7 +467,7 @@ function show(kind){
   $("nextTray").hidden=!(kind==="result"&&game.state==="won"&&trayIndex+1<LEVELS.length);
   $("ribbonLabel").hidden=kind!=="home";
   if(kind==="home"){
-    $("heading").textContent=game.level.name;$("description").textContent="Aim. Match 3. Fill your gift box.";$("primary").textContent="Play";
+    $("heading").textContent=game.level.name;$("description").textContent="Fill the box • "+game.challenge.label+". "+game.level.shots+" shots and "+game.challenge.seconds+" seconds of aiming time. Bank matches earn extra seconds.";$("primary").textContent="Play";
   }else if(kind==="paused"){
     $("heading").textContent="Paused";$("description").textContent="Your shot will resume where it stopped.";$("primary").textContent="Resume";
   }else if(kind==="confirm"){
@@ -467,7 +508,7 @@ function aim(value){
   }
 }
 function start(index,home=false){
-  trayIndex=index;pendingTray=index;$("tray").value=index;
+  payout=null;scoreRoll=null;trayIndex=index;pendingTray=index;$("tray").value=index;
   game=new Game(LEVELS[index],effect);effects=[];slotFlights=[];clock=0;accum=0;lastHit=-100;recoil=0;resultAt=0;
   message="Aim. Match 3. Fill your gift box.";makeSlots();aim((game.level.hint??-20)*Math.PI/180);show(home?"home":null);
 }
@@ -556,7 +597,14 @@ board.addEventListener("pointerdown",()=>{
   if(!overlay&&game.state==="won"&&resultAt){resultAt=0;show("result");}
 });
 function frame(now){
-  const elapsed=last?Math.min(50,now-last):0;last=now;
+  const realElapsed=last?Math.max(0,now-last):0;
+  const elapsed=Math.min(50,realElapsed);last=now;
+  if(!overlay && game.state==="aim"){
+    const previous=Math.ceil(game.remaining);
+    game.spendAimTime(realElapsed/1000);
+    const current=Math.ceil(game.remaining);
+    if(previous!==current){dirty=true;if(current>0&&current<=10)sound(current<=3?880:590,.06,"triangle",.06);}
+  }
   if(overlay!=="paused"&&overlay!=="confirm"){
     clock+=elapsed;
     if(!overlay&&(game.state==="flight"||game.state==="resolve")){
@@ -572,6 +620,11 @@ function frame(now){
     paintFlights();
   }
   if(dirty)update();
+  if(scoreRoll){
+    const t=clamp((clock-scoreRoll.at)/650,0,1);
+    $("score").textContent=Math.round(scoreRoll.from+(scoreRoll.to-scoreRoll.from)*(1-(1-t)**3)).toLocaleString();
+    if(t===1)scoreRoll=null;
+  }
   render();requestAnimationFrame(frame);
 }
 try{

@@ -69,9 +69,16 @@ async function main(){
   await snapshot('desktop-home');
   await evaluate('$("primary").click()');
   await snapshot('desktop-play');
-  for(const action of [[9,'normal'],[-51.25,'normal']])await shot(...action);
+  await evaluate('game.remaining=12');
+  await shot(9,'normal');
+  const beforeBank=await evaluate('game.remaining');
+  await shot(-51.25,'normal');
+  assert.equal(await evaluate('game.state'),'aim');
+  assert.equal(await evaluate('game.slots.every(s=>s.candy)'),true);
+  assert(await evaluate('game.remaining')>beforeBank);
+  await shot(-66.5,'normal');
   assert.equal(await evaluate('game.state'),'won');
-  assert.equal(await evaluate('game.score'),4150);
+  assert.equal(await evaluate('game.score'),10050);
   assert.equal(await evaluate('game.slots.filter(s=>s.candy).length'),12);
   assert(await evaluate('game.events.some(e=>e.kind==="wall")&&game.events.some(e=>e.kind==="bumper")'));
   await until('overlay==="result"');await snapshot('desktop-win');assert.equal(await evaluate('$("stamp").textContent'),'✦ First Bank');assert(await evaluate('!$("keepsake").hidden'));
@@ -81,7 +88,7 @@ async function main(){
   await snapshot('mobile-play');
   for(const action of [[-48,'swap'],[-66,'swap'],[-65,'power'],[-13.5,'power']])await shot(...action,true);
   assert.equal(await evaluate('game.state'),'won');
-  assert.equal(await evaluate('game.score'),6600);
+  assert.equal(await evaluate('game.score'),9650);
   await snapshot("mobile-win");
 
   assert(await evaluate('game.events.some(e=>e.kind==="detach")'));
@@ -95,7 +102,7 @@ async function main(){
   await tapKey(' ','Space');await until('game.state==="lost"');
   assert.equal(await evaluate('game.reason'),'Out of shots');
   await until('overlay==="result"');await evaluate('$("primary").click()');
-  assert.equal(await evaluate('game.shots'),26);
+  assert.equal(await evaluate('game.shots'),10);
   await evaluate('$("tray").value="2";$("tray").dispatchEvent(new Event("change"))');
   await send('Emulation.setTouchEmulationEnabled',{enabled:false});
   await send('Emulation.setDeviceMetricsOverride',{width:1100,height:820,deviceScaleFactor:1,mobile:false});
@@ -112,7 +119,7 @@ async function main(){
   assert.match(await evaluate('message'),/Forge Loop/);
   await tapKey('g','KeyG');await evaluate('aim(-21*Math.PI/180)');
   await tapKey(' ','Space');await until('game.state==="won"');
-  assert.equal(await evaluate('game.score'),16950);
+  assert.equal(await evaluate('game.score'),20650);
   await until('overlay==="result"');await snapshot('forge-win');
   assert(await evaluate('!$("nextTray").hidden'));
   await evaluate('$("nextTray").click()');
@@ -126,7 +133,7 @@ async function main(){
     assert.equal(await evaluate('game.phase'),(i+1)%2);
   }
   assert.equal(await evaluate('game.state'),'won');
-  assert.equal(await evaluate('game.score'),13300);
+  assert.equal(await evaluate('game.score'),17250);
   assert.match(await evaluate('message'),/Switchback Streak/);
   await until('overlay==="result"');await snapshot('switchback-win');
   await evaluate(`start(0);game=new Game({...LEVELS[0],opening:"BC",recipe:"CCCCBBBB",rows:[".CC..C...CC",".B.......C","BBB........"]},effect);
@@ -135,8 +142,12 @@ async function main(){
   assert.equal(await evaluate('prediction.cell.id'),8);
   await tapKey(' ','Space');await until('game.state==="aim"');
   assert.equal(await evaluate('game.grid.get(8)?.family'),'B');
+  await evaluate('start(0);game.remaining=.5;pause()');
+  await delay(750);assert.equal(await evaluate('game.remaining'),.5);
+  await evaluate('pause()');await until('game.state==="lost"');
+  assert.equal(await evaluate('game.reason'),'Time ran out');
   assert.deepEqual(errors,[]);
-  console.log('Chrome offline file: desktop 4,150 win with Blu catch and First Bank stamp, mobile touch 6,600 win with Turbo Chain, Forge 16,950 win with timed flipper and Forge Loop, Switchback 13,300 win with alternating bumpers and streak, canceled touch, keyboard loss, replay, no script exceptions.');
+  console.log('Four timed tray wins, trick goals, time bonus, pause, timeout, bank placement and touch controls passed.');
 }
 const timeout=setTimeout(()=>{console.error('Chrome timed out');chrome.kill();process.exit(1);},69000);
 main().catch(e=>{console.error(e);process.exitCode=1;}).finally(()=>{clearTimeout(timeout);chrome.kill();});
