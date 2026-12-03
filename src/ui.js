@@ -116,6 +116,7 @@ let payout=null;
 let scoreRoll=null;
 function effect(kind,data){
   switch(kind){
+    case "expired":pointer=null;message="Time up · One shot spent";aim(angle);sound(180,.12,"triangle");break;
     case "fire":recoil=clock;sound(470,.13,"triangle",.11,850);message="Candy in play";break;
     case "wall":effects.push({kind:"ring",x:data.x,y:data.y,color:"#ffe4a4",at:clock});sound(750,.1);break;
     case "bumper":{
@@ -143,9 +144,8 @@ function effect(kind,data){
       if(data.points>0 && !motion.matches){
         scoreRoll={from:game.score-data.points-(data.state==="won"?500:0),to:game.score,at:clock};
       }
-      if(data.timeBonus || data.combos.length){
-        payout={at:clock,title:data.combos.at(-1)?.name||"Bank Shot",points:data.points,bonus:data.timeBonus||0};
-        if(data.timeBonus)message+=" · +"+Math.round(data.timeBonus)+"s";
+      if(data.bankMatch || data.combos.length){
+        payout={at:clock,title:data.combos.at(-1)?.name||"Bank Shot",points:data.points};
         [523,659,784,1047].forEach((hz,i)=>sound(hz,.16,"triangle",.08,hz,i*.06));
       }
       if(data.state==="won" || data.state==="lost"){
@@ -346,7 +346,7 @@ function render(){
   }
   drawEffects();drawGuide();
   const age=payout?clock-payout.at:Infinity;
-  const urgent=game.remaining<=10&&game.state==="aim";
+  const urgent=game.remaining<=2&&game.state==="aim";
   ctx.save();
   for(let i=0;i<22;i++){
     const lit=(i+(motion.matches?0:Math.floor(clock/(age<1250?70:240))))%5<2;
@@ -370,7 +370,7 @@ function render(){
     ctx.beginPath();ctx.roundRect(91,296,238,49,12);ctx.fill();ctx.stroke();
     ctx.fillStyle="#ffe6a0";ctx.fillText(payout.title.toUpperCase(),210,317);
     ctx.font="bold 13px system-ui";ctx.fillStyle="#fff";
-    ctx.fillText("+"+payout.points.toLocaleString()+(payout.bonus?"    +"+Math.round(payout.bonus)+"s":""),210,336);
+    ctx.fillText("+"+payout.points.toLocaleString(),210,336);
   }
   ctx.restore();
 }
@@ -418,7 +418,7 @@ function update(){
   $("score").textContent=game.score.toLocaleString();
   $("shots").textContent=game.shots;
   $("timer").textContent=Math.ceil(game.remaining)+"s";
-  $("timer").parentNode.classList.toggle("urgent",game.remaining<=10);
+  $("timer").parentNode.classList.toggle("urgent",game.remaining<=2);
   $("trick").textContent=(game.trickComplete?"✓ ":"")+game.challenge.label+(game.level.rule==="bank"?" · "+Math.min(2,game.bankMatches)+"/2":"");
   $("loaded").textContent=CANDY[game.current]?.name||"—";
   $("next").textContent=CANDY[game.next]?.name||"";
@@ -463,11 +463,20 @@ function show(kind){
   $("overlay").hidden=!visible;$("overlay").dataset.view=kind||"";
   if(!visible){board.focus({preventScroll:true});return;}
   $("keepsake").hidden=kind!=="result";
+  $("brief").hidden=kind!=="home";
   $("cancel").hidden=kind!=="confirm";
   $("nextTray").hidden=!(kind==="result"&&game.state==="won"&&trayIndex+1<LEVELS.length);
   $("ribbonLabel").hidden=kind!=="home";
   if(kind==="home"){
-    $("heading").textContent=game.level.name;$("description").textContent="Fill the box • "+game.challenge.label+". "+game.level.shots+" shots and "+game.challenge.seconds+" seconds of aiming time. Bank matches earn extra seconds.";$("primary").textContent="Play";
+    $("heading").textContent=game.level.name;
+    $("description").textContent="Fill all 12 gift slots. "+game.challenge.label+".";
+    $("trayTip").textContent={
+      bank:"Bounce off a wall or bumper before matching three candies. Do it on two separate shots.",
+      turbo:"Bounce a falling candy off Turbo or the return gate during a shot that collects three or more candies.",
+      forge:"As a candy falls toward a paddle, press Z or M or tap the lit flipper to send it back up.",
+      switch:"Make bumper-assisted matches on consecutive shots. The bumpers swap sides between shots."
+    }[game.level.rule];
+    $("primary").textContent="Start level";
   }else if(kind==="paused"){
     $("heading").textContent="Paused";$("description").textContent="Your shot will resume where it stopped.";$("primary").textContent="Resume";
   }else if(kind==="confirm"){
@@ -507,15 +516,15 @@ function aim(value){
     if(connected.size>=3)prediction.matchPreview=[...connected].filter(k=>k!==id).map(k=>game.grid.get(k));
   }
 }
-function start(index,home=false){
+function start(index){
   payout=null;scoreRoll=null;trayIndex=index;pendingTray=index;$("tray").value=index;
   game=new Game(LEVELS[index],effect);effects=[];slotFlights=[];clock=0;accum=0;lastHit=-100;recoil=0;resultAt=0;
-  message="Aim. Match 3. Fill your gift box.";makeSlots();aim((game.level.hint??-20)*Math.PI/180);show(home?"home":null);
+  message="Aim. Match 3. Fill your gift box.";makeSlots();aim((game.level.hint??-20)*Math.PI/180);show("home");
 }
 function changeTray(index){
   pendingTray=index;
   if(game.shotId && (game.state==="aim"||game.state==="flight"||game.state==="resolve"))show("confirm");
-  else start(index,overlay==="home");
+  else start(index);
 }
 function shoot(){
   if(overlay)return;
@@ -562,7 +571,7 @@ $("primary").onclick=()=>{
   else if(overlay==="confirm")start(pendingTray);
   else start(trayIndex);
 };
-$("nextTray").onclick=()=>start(trayIndex+1,true);
+$("nextTray").onclick=()=>start(trayIndex+1);
 $("cancel").onclick=()=>{$("tray").value=trayIndex;show(null);};
 $("ribbon").onchange=()=>{dirty=true;savePrefs();};
 $("tray").onchange=e=>changeTray(Number(e.target.value));
@@ -603,7 +612,7 @@ function frame(now){
     const previous=Math.ceil(game.remaining);
     game.spendAimTime(realElapsed/1000);
     const current=Math.ceil(game.remaining);
-    if(previous!==current){dirty=true;if(current>0&&current<=10)sound(current<=3?880:590,.06,"triangle",.06);}
+    if(previous!==current){dirty=true;if(current>0&&current<=3)sound(current<=3?880:590,.06,"triangle",.06);}
   }
   if(overlay!=="paused"&&overlay!=="confirm"){
     clock+=elapsed;
@@ -628,7 +637,7 @@ function frame(now){
   render();requestAnimationFrame(frame);
 }
 try{
-  drawBackdrop();start(0,true);requestAnimationFrame(frame);
+  drawBackdrop();start(0);requestAnimationFrame(frame);
 }catch(error){
   $("heading").textContent="Sugar Pinball could not start";
   $("description").textContent=error.message;$("primary").disabled=true;

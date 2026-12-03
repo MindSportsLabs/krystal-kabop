@@ -2,7 +2,7 @@
 
 Aim, bank candy off bumpers, and fill a gift box across four arcade trays. Drag and release to shoot, or use the arrow keys and Space. X swaps candy, G arms an earned Gush Shot, and Z/M operate the Forge flippers.
 
-Each tray requires a full gift box and its displayed trick goal. The clock runs while aiming. Successful wall or bumper matches award score and up to five bonus seconds, with a time reserve capped at eight seconds above the starting clock.
+Each tray requires a full gift box and its displayed trick goal. Every level starts with a goal card. Press Start level for five shots with five seconds to aim each one. A timeout spends one shot. The clock pauses during flight and cascades, and bank matches reward extra points.
 
 ## Run locally
 

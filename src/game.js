@@ -13,7 +13,7 @@ const LEVELS = [
     "name": "Sugar Pinball",
     "rule": "bank",
     "seed": 12126,
-    "shots": 9,
+    "shots": 5,
     opening:"MCC", recipe:"MMMMMKKKCCCB", hint:9,
     rows:[".CC..MM..CC",".B..MMM..C","....KKK...."],
     "bumpers": [
@@ -33,7 +33,7 @@ const LEVELS = [
     "name": "Crystal Circuit",
     "rule": "turbo",
     "seed": 12127,
-    "shots": 10,
+    "shots": 5,
     "opening": "MP",
     "recipe": "CCFFMMPPBBPB",
     "rows": [
@@ -59,14 +59,14 @@ const LEVELS = [
     ]
   },
   {
-    name:"Flipper Forge", rule:"forge", seed:593, shots:8, opening:"CMFK",
+    name:"Flipper Forge", rule:"forge", seed:593, shots:5, opening:"CMFK",
     recipe:"CCCFFFMMKKBB",
     rows:["CC.FF.MM.KK","CC.FF.MM.K","C..FF.MM.KK","CM.FK.MC.K","...KB.CC...", "...B..C..."],
     bumpers:[{x:110,y:365,type:"multiplier"},{x:310,y:365,type:"turbo"},{x:210,y:286,type:"forge"}],
     flippers:[{x:122,y:441,side:"left"},{x:298,y:441,side:"right"}]
   },
   {
-    name:"Sugar Switchback", rule:"switch", seed:1492, shots:7, opening:"PBKM", hint:24,
+    name:"Sugar Switchback", rule:"switch", seed:1492, shots:5, opening:"PBKM", hint:24,
     recipe:"PPPKKKBBMMFF",
     rows:[".PPKK.BBMM.","PP.KKBB.MM","PP.KF.BB.MM","PP.KF.BM.M","...FF...M..","...F......"],
     bumpers:[{x:116,y:356,type:"multiplier"},{x:309,y:405,type:"turbo"}],
@@ -220,16 +220,17 @@ function shotPoints(ledger){
   return {factor,combos,points:ledger.base*factor+400*ledger.banks+300*Number(ledger.shotBumper)+50*ledger.bumpers+
     combos.reduce((sum,combo)=>sum+combo.points,0)};
 }
+const SHOT_SECONDS=5;
 const CHALLENGES={
-  bank:{seconds:55,label:"Make 2 bank matches"},
-  turbo:{seconds:50,label:"Earn Turbo Chain",feat:"Turbo Chain"},
-  forge:{seconds:45,label:"Make a flipper save",feat:"Flipper Save"},
-  switch:{seconds:40,label:"Earn Switchback Streak",feat:"Switchback Streak"}
+  bank:{label:"Make 2 bank matches"},
+  turbo:{label:"Earn Turbo Chain",feat:"Turbo Chain"},
+  forge:{label:"Make a flipper save",feat:"Flipper Save"},
+  switch:{label:"Earn Switchback Streak",feat:"Switchback Streak"}
 };
 class Game{
   constructor(level,emit=()=>{}){
     validateLevel(level);
-    this.challenge=CHALLENGES[level.rule];this.remaining=this.challenge.seconds;this.bankMatches=0;
+    this.challenge=CHALLENGES[level.rule];this.remaining=SHOT_SECONDS;this.bankMatches=0;
     this.level=level;this.emit=emit;
     this.feats=new Set();this.phase=0;this.switchStreak=0;
     this.bumpers=level.bumpers;
@@ -276,11 +277,19 @@ class Game{
   get trickComplete(){return this.level.rule==="bank"?this.bankMatches>=2:this.feats.has(this.challenge.feat);}
   spendAimTime(seconds){
     if(this.state!=="aim")return;
-    this.remaining=Math.max(0,this.remaining-seconds);
-    if(this.remaining===0){
-      this.state="lost";this.reason="Time ran out";
-      this.event("settle",{state:"lost",count:0,points:0,factor:1,combos:[],reason:this.reason});
+    while(seconds>=this.remaining){
+      seconds-=this.remaining;
+      this.shots--;this.shotId++;
+      this.armed=false;this.swapped=false;
+      this.event("expired");
+      if(!this.shots){
+        this.remaining=0;this.state="lost";this.reason="Final shot clock expired";
+        this.event("settle",{state:"lost",count:0,points:0,factor:1,combos:[],reason:this.reason});
+        return;
+      }
+      this.remaining=SHOT_SECONDS;
     }
+    this.remaining-=seconds;
   }
   swap(){
     if(this.state!=="aim" || this.swapped || this.armed || !this.next)return false;
@@ -486,10 +495,7 @@ class Game{
     for(const combo of result.combos)this.feats.add(combo.name);
     if(this.ledger.banks || this.ledger.shotBumper){
       this.bankMatches++;
-      const award=Math.min(5,2+this.ledger.banks+Number(this.ledger.shotBumper));
-      const before=this.remaining;
-      this.remaining=Math.min(this.challenge.seconds+8,before+award);
-      result.timeBonus=this.remaining-before;
+      result.bankMatch=true;
     }
     this.score+=result.points;
     this.armed=false;this.swapped=false;
@@ -504,7 +510,7 @@ class Game{
     else if(!this.grid.size){this.state="lost";this.reason=unfilled.length?"Tray empty with an unfinished order":"Tray cleared before the trick goal";}
     else if(unfilled.some(s=>!active.has(s.family) && s.family!==this.current && s.family!==this.next)){
       this.state="lost";this.reason="A required candy is gone. This order can’t be filled.";
-    }else this.state="aim";
+    }else{this.state="aim";this.remaining=SHOT_SECONDS;}
     this.event("settle",{...result,count:this.ledger.credited.size,state:this.state,reason:this.reason});
   }
 }
