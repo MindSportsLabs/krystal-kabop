@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="color-scheme" content="dark"><title>Krystal KaBop! · Sugar Pinball</title>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="color-scheme" content="dark"><title>Krystal Kandy KaBop · Sugar Pinball</title>
 <style>
 :root{font-family:system-ui,sans-serif;color:#fff5fb;background:#0d0719;--violet:#221038;--pink:#ff80d6;--gold:#ffdd87}*{box-sizing:border-box}body{margin:0;min-height:100dvh;display:grid;place-items:center;background:radial-gradient(ellipse at 28% 25%,#351354 0,transparent 44%),radial-gradient(ellipse at 78% 68%,#152544 0,transparent 42%),#0d0719}button,select{font:inherit;color:inherit;background:#2a1740;border:1px solid #795593;border-radius:10px;min-height:44px;padding:.35em .75em;font-weight:700}button:hover:not(:disabled),select:hover{background:#492367}button:disabled{opacity:.5}button:focus-visible,select:focus-visible,canvas:focus-visible{outline:3px solid #75f4fc;outline-offset:2px}
 .cabinet{width:min(100%,920px);padding:16px;display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,.85fr);gap:20px;align-items:center}.field{position:relative;width:min(100%,calc((100dvh - 42px)*.7));justify-self:center;aspect-ratio:7/10;border:2px solid #c287ff;border-radius:24px;overflow:hidden;background:#160a2b;box-shadow:0 0 0 5px #482969,0 0 0 7px #70498f,0 0 38px #9f43f272,inset 0 0 24px #9f43f2}
@@ -106,7 +106,7 @@ body[data-tray]{background:radial-gradient(ellipse at 25% 10%,#285c69,#173641 55
 #ammoPortrait{width:clamp(34px,4vw,50px);height:auto}#ammoCard small{display:block;color:#ffdfa1;font:800 10px system-ui;letter-spacing:.06em}#ammoName{font:bold 18px system-ui}
 @media(max-width:650px),(max-height:520px){#ammoCard{display:grid;justify-items:center;gap:0;padding:3px 5px;text-align:center}#ammoName{font-size:16px}}
 </style></head>
-<body><main class="cabinet" aria-label="Krystal KaBop Sugar Pinball">
+<body><main class="cabinet" aria-label="Krystal Kandy KaBop Sugar Pinball">
 <section class="field">
 <canvas id="board" width="840" height="1200" tabindex="0" aria-label="Pinball tray. Arrow keys aim, Space fires, X swaps, G arms Gush Shot, Escape pauses."></canvas>
 <div id="ammoCard" hidden><img id="ammoPortrait" alt=""><span><small>LOADED</small><strong id="ammoName"></strong></span></div>
@@ -126,7 +126,7 @@ body[data-tray]{background:radial-gradient(ellipse at 25% 10%,#285c69,#173641 55
 </div><button id="primary">Play</button> <button id="nextTray" class="secondary" hidden>Next tray</button> <button id="cancel" class="secondary" hidden>Keep playing</button>
 </div></div></section>
 <aside class="side">
-<img class="brand" alt="Krystal KaBop! The Krystal Crew" src="%%LOGO%%">
+<img class="brand" alt="Krystal Kandy KaBop The Krystal Crew" src="%%LOGO%%">
 <p class="title">MindSports Labs · Candy Lab</p>
 <div class="stats"><div>Shot clock<strong id="timer">5s</strong></div><div>Score<strong id="score">0</strong></div><div>Shots<strong id="shots">5</strong></div><div>Round<strong id="roundTime"></strong></div><div>Loaded<strong id="loaded">Cherry</strong></div></div>
 <section class="box" id="gift" aria-label="Gift box order" data-ribbon="pink">

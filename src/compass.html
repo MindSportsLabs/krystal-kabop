@@ -1,4 +1,4 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Krystal KaBop · Compass Trays</title>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Krystal Kandy KaBop · Compass Trays</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top,#285762,#091923 75%);color:#fff4d6;font:16px system-ui,sans-serif;min-height:100svh;display:grid;place-items:center}main{width:min(100%,490px);text-align:center;padding:8px 12px max(8px,env(safe-area-inset-bottom))}header,.bar,nav{display:flex;align-items:center;justify-content:center;gap:5px}header{justify-content:space-between}.brand{font-weight:900;color:#ffdd8e}button{cursor:pointer;touch-action:manipulation;background:#163541;color:#fff4d6;border:1px solid #64898b;border-radius:12px;padding:6px 10px;min-height:44px;font:700 14px system-ui}button:disabled{opacity:.48}button:focus-visible,canvas:focus-visible{outline:3px solid #ffe093}nav button,.bar button{flex:1}button[aria-pressed=true]{background:#ffd892;color:#382633}h1{font:900 clamp(20px,4vh,30px) system-ui;margin:5px 0}p{margin:3px 0 7px}.field{width:min(100%,max(218px,calc((100svh - 250px)*.8)));margin:auto}canvas{display:block;width:100%;aspect-ratio:4/5;touch-action:none;border-radius:18px;border:3px solid #f5be9e;box-shadow:0 0 0 2px #a95768}#action{flex:1.4;background:#ffe2a4;color:#3a2730}#status{min-height:2.6em;font-size:14px;color:#ffebba}.bar{margin:7px 0 4px}
 #action{min-height:50px}
@@ -8,7 +8,8 @@
 .touring .field{width:min(100%,max(185px,calc((100svh - 285px)*.8)));position:relative}.touring h1{margin:4px 0}.touring #goal{font-size:14px}.touring #status{margin:4px 0}.touring header{margin-bottom:4px}
 #ticket:not([hidden]){display:flex;align-items:center;justify-content:center;gap:9px}
 #orderIcons{display:inline-flex;gap:3px}#orderIcons img{width:24px;height:24px;object-fit:contain;border-radius:50%;background:#0d2733;border:1px solid #bd9c70}#orderIcons img.packed{background:#ffdf89;border-color:#fff0b3}
-</style></head><body><main><header><span class="brand">Krystal KaBop!</span><button id="bell" aria-pressed="false">Call the bell</button></header><nav aria-label="Launcher position"></nav><section id="tourBar" hidden><select id="levels" aria-label="Delivery level"></select><button id="sound">Sound off</button><button id="pause">Pause</button></section><h1></h1><p id="goal"></p><div id="ticket" hidden><span id="progress"></span><span id="orderIcons"></span></div><div class="field"><canvas width="768" height="960" tabindex="0" aria-label="Tap a red Cherry to shoot. Space shoots or flips. Arrow keys nudge."></canvas></div><div class="bar"><button id="left">← Nudge</button><button id="action"></button><button id="right">Nudge →</button></div><p id="status" role="status"></p></main>
+header img.brand{display:block;width:auto;height:clamp(44px,7svh,64px);max-width:52%;object-fit:contain}
+</style></head><body><main><header><img class="brand" src="%%LOGO%%" alt="Krystal Kandy KaBop"><button id="bell" aria-pressed="false">Call the bell</button></header><nav aria-label="Launcher position"></nav><section id="tourBar" hidden><select id="levels" aria-label="Delivery level"></select><button id="sound">Sound off</button><button id="pause">Pause</button></section><h1></h1><p id="goal"></p><div id="ticket" hidden><span id="progress"></span><span id="orderIcons"></span></div><div class="field"><canvas width="768" height="960" tabindex="0" aria-label="Tap a red Cherry to shoot. Space shoots or flips. Arrow keys nudge."></canvas></div><div class="bar"><button id="left">← Nudge</button><button id="action"></button><button id="right">Nudge →</button></div><p id="status" role="status"></p></main>
 <script>
 /*TOUR_CONFIG*/
 const tour=typeof orders!=="undefined";
@@ -149,7 +150,7 @@ function draw(){c.setTransform(2,0,0,2,0,0);c.fillStyle='#16444b';c.fillRect(0,0
 }
 let last=0,acc=0;function frame(now){acc+=Math.min(.05,(now-(last||now))/1000);last=now;while(acc>=1/120){step(1/120);acc-=1/120}draw();requestAnimationFrame(frame)}
 if(tour){
- document.body.classList.add('touring');document.title='Krystal KaBop · Delivery Tour';document.querySelector('nav').hidden=true;
+ document.body.classList.add('touring');document.title='Krystal Kandy KaBop · Delivery Tour';document.querySelector('nav').hidden=true;
  $('tourBar').hidden=false;$('ticket').hidden=false;
  orders.forEach((_,i)=>$('levels').add(new Option('',i)));refreshMenu();
  $('levels').onchange=()=>begin(Number($('levels').value));$('pause').onclick=togglePause;

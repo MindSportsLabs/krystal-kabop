@@ -1,4 +1,4 @@
-# Krystal KaBop! — Sugar Pinball
+# Krystal Kandy KaBop — Sugar Pinball
 
 Aim, bank candy off bumpers, and fill a gift box across four arcade trays. Drag and release to shoot, or use the arrow keys and Space. X swaps candy, G arms an earned Gush Shot, and Z/M operate the Forge flippers.
 
