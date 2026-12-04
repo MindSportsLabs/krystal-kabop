@@ -18,22 +18,119 @@ canvas{display:block;width:100%;height:100%;touch-action:none}.side{min-width:0;
 .cabinet:has(.flippers:not([hidden])) .box{grid-row:6}
 }
 .stats .urgent{background:#6f193d;color:#fff;border-color:#ff8d9b}#trick{color:#ffe295;font-size:.78rem;font-weight:700;margin-top:4px}.stats>div{min-width:0;padding-inline:6px}#brief{background:#22132f;border:1px solid #93669c;border-radius:10px;padding:9px;color:#ffebae}#brief p{margin:5px 0}#brief small{display:block;color:#dfc8ed}.overlay[data-view=home] .home-brand{max-height:56px;object-fit:contain}@media(max-width:650px){.overlay[data-view=home] .home-brand{display:none}.overlay[data-view=home] .panel p{margin:5px 0}}
+body[data-tray=bank]{--accent:#ffd07c;background:radial-gradient(ellipse at 24% 22%,#52152b,#120c19 75%)}
+body[data-tray=turbo]{--accent:#84fff2;background:radial-gradient(ellipse at 24% 22%,#104953,#0b1022 75%)}
+body[data-tray=forge]{--accent:#ffba71;background:radial-gradient(ellipse at 24% 22%,#563323,#140e19 75%)}
+body[data-tray=switch]{--accent:#a1aeff;background:radial-gradient(ellipse at 24% 22%,#292459,#0c1021 75%)}
+.field{border-color:var(--accent)}.box{border:0;background:#201327;padding:7px;box-shadow:none}
+.package{position:relative;height:clamp(112px,21vh,190px);background:var(--gift) center/100% 100% no-repeat}
+.package .slots{position:absolute;inset:43% 8% 13%;gap:1px 4px;grid-template-rows:repeat(3,minmax(0,1fr))}
+.package .slot{border-radius:45%;height:auto;border:1px solid #b48773;background:repeating-conic-gradient(#583247 0 7deg,#44263c 7deg 14deg)}
+.package .slot canvas{width:100%;height:100%;object-fit:contain}
+.package .slot.target,.package .slot.landing{box-shadow:0 0 8px 2px var(--cup);border-color:#ffe6ab}
+.package .slot[data-filled=true]{background:repeating-conic-gradient(#996979 0 7deg,#67415c 7deg 14deg)}
+#feedStatus{font-size:.75rem;color:var(--accent);font-weight:800;margin:4px 0}#schedule{font-size:.74rem;margin:5px 0}#cardArt{display:block;width:100%;height:85px;object-fit:cover;border-radius:8px;margin-bottom:7px}
+#keepsake{position:relative}#assortment{width:210px;height:auto;border:0;background:none}#keepsake.wrapped #assortment{background:var(--gift) center top/100% 450%;object-fit:none;object-position:-999px -999px;border:3px ridge #edbd89;border-radius:15px}
+#unwrap{font-size:.75rem;min-height:32px}#keepsake #stamp{display:block;width:fit-content;margin:4px auto}#keepsake.wrapped #stamp{position:absolute;top:32%;left:50%;transform:translateX(-50%) rotate(-8deg);box-shadow:0 3px 6px #210d20}
+.box.won .lid{background:var(--gift) center top/100% 430%;animation:wrap .6s 1s backwards}
+@media(max-width:650px) and (orientation:portrait){.package{height:100px}.cabinet .field{max-height:calc(100dvh - 410px);width:auto;height:calc(100dvh - 410px);max-width:100%}.cabinet:has(.flippers:not([hidden])) .field{height:calc(100dvh - 453px)}#cardArt{height:50px}}
+.package{width:min(100%,265px);height:auto;aspect-ratio:1.65;margin:auto}
+.package .slot{position:relative;min-height:0;overflow:hidden}
+.package .slot canvas{position:absolute;inset:0;width:100%;height:100%}
+.package .slot.target{outline:2px solid #ffe2a3}
+@keyframes cup-land{0%{transform:translateY(-25%) scale(.9)}65%{transform:translateY(9%) scale(1.06,.92)}100%{transform:none}}
+.package .slot[data-filled=true] canvas{animation:cup-land .23s ease-out}
+@media(max-width:650px) and (orientation:portrait){
+  .cabinet{gap:5px}.cabinet .field{height:auto!important;max-height:none;width:min(100%,calc((100dvh - 390px)*.7))!important;aspect-ratio:7/10}
+  .cabinet:has(.flippers:not([hidden])) .field{width:min(100%,calc((100dvh - 440px)*.7))!important}
+  .box{display:grid;grid-template-columns:53% 1fr;column-gap:7px;align-items:center;padding:6px 8px}
+  .box header{grid-column:1/-1;margin:0 0 3px}.package{grid-column:1;grid-row:2/6;width:100%;height:auto;aspect-ratio:1.55}
+  #feedStatus,#trick,#needs,.box footer{grid-column:2;margin:1px 0}
+  .field:has(.overlay:not([hidden])){overflow:visible;z-index:8}
+  .overlay:not([hidden]){position:fixed;z-index:12;inset:0;padding:12px;background:#130923ce}
+  .overlay .panel{max-height:calc(100dvh - 24px);width:min(320px,100%);padding:13px}
+  #cardArt{height:85px}
+}
+.box.won .lid span{background:linear-gradient(145deg,#fff6c9,#deb263 60%,#a9793c);border:2px double #ffe7a7;border-radius:50%;transform:rotate(-9deg);padding:8px 12px;font:bold 12px Georgia;color:#482944}
+@keyframes drawBand{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+@keyframes pressSeal{from{opacity:0;scale:1.22}to{opacity:1;scale:1}}
+.box.won .lid::after{animation:drawBand .35s 1.5s backwards}
+.box.won .lid span{animation:pressSeal .22s 1.85s backwards}
+#keepsake.wrapped #assortment{cursor:pointer}
+#roundTime.low{color:#ff9698}@media(max-width:650px){.stats{gap:4px}.stats>div{font-size:.6rem}}#brief{text-align:left}#brief p{line-height:1.38;margin:8px 0}#brief p strong{color:#fff7e8}
+#budget{padding:6px 0;color:#ffe4a5;font-weight:700}#moreHelp{color:#eddff5;font-size:.84rem}#moreHelp summary{cursor:pointer;padding:10px 0}#moreHelp #ribbonLabel{display:block}
+.overlay[data-view=paused] #cardArt{display:none}
+@media(max-width:650px) and (orientation:portrait){
+  .cabinet{padding:max(8px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));gap:6px}
+  .title,.rule,.box footer{display:none}
+  .cabinet .field{width:min(100%,calc((100dvh - 285px - env(safe-area-inset-top) - env(safe-area-inset-bottom))*.7))!important}
+  .cabinet:has(.flippers:not([hidden])) .field{width:min(100%,calc((100dvh - 335px - env(safe-area-inset-top) - env(safe-area-inset-bottom))*.7))!important}
+  .box{grid-template-columns:clamp(78px,25vw,108px) 1fr;column-gap:10px}
+  .box .package{grid-column:1;grid-row:1/5;aspect-ratio:1.55}
+  .box header,#feedStatus,#trick,#needs{grid-column:2}
+  .box header{grid-row:1}.box #trick{grid-row:2}.box #feedStatus{grid-row:3}
+  .settings{display:grid;grid-template-columns:1fr .9fr .9fr 1.5fr;gap:4px}.settings>*{min-width:0}
+  .panel #primary{width:100%;min-height:46px}.overlay .panel{width:min(370px,100%);max-height:100%;overscroll-behavior:contain}
+}
+@media(max-height:520px) and (orientation:landscape){
+  .title,.rule,.help,.brand{display:none}.cabinet{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+  .package{max-width:112px}.field .overlay{position:fixed;z-index:12;background:#130923ee}.overlay .panel{width:min(440px,100%);max-width:none}
+  .settings>*{min-height:44px}
+}
+.overlay[data-view=home]{grid-template-rows:minmax(0,1fr)}
+.overlay[data-view=home] .panel{display:flex;flex-direction:column;min-height:0;max-height:100%;overflow:hidden}
+.overlay[data-view=home] .level-copy{min-height:0;overflow-y:auto;overscroll-behavior:contain}
+.overlay[data-view=home] #primary{flex:none;width:100%;margin-top:8px;min-height:46px}
+@media(max-width:650px),(max-height:520px) and (orientation:landscape){
+  .overlay[data-view=home]{position:fixed;inset:0;z-index:12;padding:max(10px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left))}
+}
+body[data-tray]{background:radial-gradient(ellipse at 50% 17%,#24433c,#102320 55%,#0a1515)}
+.cabinet .field{border-color:#d6ae72;box-shadow:0 0 0 3px #573927,0 0 0 5px #99764f,0 9px 33px #031a17}
+.cabinet .panel,.cabinet .box,.stats>div{background:linear-gradient(145deg,#24423c,#112b29);border-color:#987b52;color:#fff1cb}
+.cabinet .panel{box-shadow:0 12px 36px #041915cc,inset 0 0 0 3px #c9a36625}
+.panel h1{font-family:Georgia,serif;color:#ffe7af}.panel p,.panel #brief small{color:#ece5d0}
+#brief{background:#112c28;border-color:#876e4e}#moreHelp,.rule,#needs{color:#ddd8c4}
+.cabinet button,.cabinet select{background:#213c37;border-color:#7b7962;color:#fff0cf}
+.cabinet button:hover:not(:disabled),.cabinet select:hover{background:#36534b}
+.cabinet .panel #primary{background:linear-gradient(120deg,#fbe2a7,#e8ae6e);color:#322516}
+.stats .urgent{background:#792e39}.settings button,.settings select{background:#192e2b}
+#startup{position:fixed;z-index:30;bottom:0;left:0;right:0;padding:10px;text-align:center;color:white;background:#213c37}
+body[data-tray]{background:radial-gradient(ellipse at 25% 10%,#285c69,#173641 55%,#142636)}
+.cabinet .field{border-color:#ffe1a6;box-shadow:0 0 0 3px #bf526d,0 0 0 5px #f6aeb0,0 8px 24px #122b36}
+.cabinet .panel,.cabinet .box,.stats>div{background:linear-gradient(145deg,#285764,#17343e);border-color:#69a9ab}
+.panel h1{font-family:ui-rounded,system-ui,sans-serif;font-weight:900;color:#fff1c1}
+.cabinet .panel #primary{background:linear-gradient(135deg,#ffb9ce,#ffda8c)}
+#brief,.cabinet button,.cabinet select{background:#193e49;border-color:#639299}
+@media(max-width:375px){.stats>div:has(#loaded){display:none}}
+#ammoCard{position:absolute;left:1.5%;bottom:1.5%;pointer-events:none;background:#0b1a25;color:white;border:2px solid #ffe2a8;border-radius:12px;padding:4px 7px;display:flex;align-items:center;gap:5px;line-height:1.05}
+#ammoPortrait{width:clamp(34px,4vw,50px);height:auto}#ammoCard small{display:block;color:#ffdfa1;font:800 10px system-ui;letter-spacing:.06em}#ammoName{font:bold 18px system-ui}
+@media(max-width:650px),(max-height:520px){#ammoCard{display:grid;justify-items:center;gap:0;padding:3px 5px;text-align:center}#ammoName{font-size:16px}}
 </style></head>
 <body><main class="cabinet" aria-label="Krystal KaBop Sugar Pinball">
 <section class="field">
 <canvas id="board" width="840" height="1200" tabindex="0" aria-label="Pinball tray. Arrow keys aim, Space fires, X swaps, G arms Gush Shot, Escape pauses."></canvas>
-<div id="overlay" class="overlay"><div class="panel">
-<img class="home-brand" alt="" src="%%LOGO%%"><h1 id="heading">Sugar Pinball</h1><div id="keepsake" hidden><canvas id="assortment" width="208" height="114" aria-label="This round’s gift box"></canvas><strong id="stamp"></strong><small id="challenge"></small></div><p id="description">Aim. Match 3. Fill your gift box.</p>
-<div id="brief"><strong>5 shots · 5 seconds per shot</strong><p id="trayTip"></p><small>Aim and release to shoot. When time runs out, you lose one shot. The clock resets for your next shot.</small></div>
+<div id="ammoCard" hidden><img id="ammoPortrait" alt=""><span><small>LOADED</small><strong id="ammoName"></strong></span></div>
+<div id="overlay" class="overlay"><div class="panel"><div class="level-copy">
+<img class="home-brand" alt="" src="%%LOGO%%"><h1 id="heading">Sugar Pinball</h1><div id="keepsake" hidden><canvas id="assortment" width="360" height="240" aria-label="This round’s gift box"></canvas><button id="unwrap" hidden>Open gift box</button><strong id="stamp"></strong><small id="challenge"></small></div><p id="description">Aim. Match 3. Fill your gift box.</p>
+<section id="brief">
+<img id="cardArt" alt="">
+<p><strong>How to shoot</strong><br>Drag anywhere on the board to aim. Lift to shoot. Connect 3 or more of the same candy to pop them.</p>
+<p><strong>Level goal</strong><br><span id="trayTip"></span></p>
+<div id="budget"></div>
+<details id="moreHelp"><summary>Clocks, controls &amp; gift box</summary>
+<p>Take too long to aim and you lose a shot. Both clocks pause while candies move. Finish before the round timer runs out.</p>
+<p id="schedule"></p><p>Swap trades your loaded candy for the next one. When Gush Shot lights up, tap it before firing to break several candies.</p>
+<p>Keyboard: arrows aim, Space fires, X swaps, G powers up. Z and M flip the paddles.</p>
 <label id="ribbonLabel">Gift ribbon <select id="ribbon"><option value="pink">Pink</option><option value="gold">Gold</option><option value="cyan">Cyan</option></select></label>
-<button id="primary">Play</button> <button id="nextTray" class="secondary" hidden>Next tray</button> <button id="cancel" class="secondary" hidden>Keep playing</button>
+</details></section>
+</div><button id="primary">Play</button> <button id="nextTray" class="secondary" hidden>Next tray</button> <button id="cancel" class="secondary" hidden>Keep playing</button>
 </div></div></section>
 <aside class="side">
 <img class="brand" alt="Krystal KaBop! The Krystal Crew" src="%%LOGO%%">
-<p class="title">MindSports Labs · Sugar Pinball</p>
-<div class="stats"><div>Shot clock<strong id="timer">5s</strong></div><div>Score<strong id="score">0</strong></div><div>Shots<strong id="shots">5</strong></div><div>Loaded<strong id="loaded">Cherry</strong></div></div>
+<p class="title">MindSports Labs · Candy Lab</p>
+<div class="stats"><div>Shot clock<strong id="timer">5s</strong></div><div>Score<strong id="score">0</strong></div><div>Shots<strong id="shots">5</strong></div><div>Round<strong id="roundTime"></strong></div><div>Loaded<strong id="loaded">Cherry</strong></div></div>
 <section class="box" id="gift" aria-label="Gift box order" data-ribbon="pink">
-<header>Gift box <span id="progress">0 / 12</span></header><div class="slots" id="slots"></div><div id="trick"></div><div id="needs"></div><footer id="overflow">Overflow · 0</footer><div class="lid" aria-hidden="true"><span>🎀</span></div>
+<header>Gift box <span id="progress">0 / 12</span></header><div class="package"><div class="slots" id="slots"></div></div><div id="feedStatus"></div><div id="trick"></div><div id="needs"></div><footer id="overflow">Overflow · 0</footer><div class="lid" aria-hidden="true"><span id="foil"></span></div>
 </section>
 <div class="buttons"><button id="swap">Swap <span id="next"></span></button><button id="power" class="power" aria-pressed="false">Gush Shot <small id="charge">0 / 9</small></button></div>
 <div id="flippers" class="buttons flippers" hidden><button id="leftFlip">Left flip · Z</button><button id="rightFlip">Right flip · M</button></div>
@@ -42,6 +139,7 @@ canvas{display:block;width:100%;height:100%;touch-action:none}.side{min-width:0;
 <div class="settings"><button id="mute" aria-pressed="true">Sound off</button><button id="pause">Pause</button><button id="restart">Restart</button><select id="tray" aria-label="Choose tray"><option value="0">Sugar Pinball</option><option value="1">Crystal Circuit</option><option value="2">Flipper Forge</option><option value="3">Sugar Switchback</option></select></div>
 <p class="help">Drag to aim and release to fire · Arrow keys and Space</p>
 </aside></main>
+<div id="startup" role="status">Opening the candy lab… If this message stays on screen, reopen the downloaded HTML in Chrome with JavaScript enabled.</div>
 <script>
 %%ENGINE%%
 %%UI%%

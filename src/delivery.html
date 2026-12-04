@@ -1,0 +1,61 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Krystal KaBop · Special Delivery</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top,#433148,#170e20 65%);color:#fff4dd;font:16px system-ui,sans-serif;min-height:100svh;display:grid;place-items:center}main{width:min(100%,470px);padding:12px 15px max(12px,env(safe-area-inset-bottom));text-align:center}header,footer{display:flex;align-items:center;justify-content:space-between;gap:8px}header{border-bottom:1px solid #9f7964;padding-bottom:7px}.brand{font:bold 17px Georgia;color:#ffc78e}button{font:700 15px system-ui;color:inherit;background:#342435;border:1px solid #987b80;border-radius:10px;min-height:44px;padding:6px 12px;cursor:pointer}button:disabled{opacity:.55}button:focus-visible,canvas:focus-visible{outline:3px solid #a6f9ed}h1{font:italic bold clamp(25px,4vh,37px) Georgia;margin:8px 0 0}p{margin:3px 0 8px;color:#ecd7bf;font-size:14px}canvas{background:#302337;border:3px solid #d2a273;border-radius:21px;width:min(100%,calc((100svh - 232px)*.79));min-width:min(240px,100%);aspect-ratio:380/480;display:block;margin:auto;touch-action:none;box-shadow:0 6px 18px #130918}footer{margin-top:8px}#action{flex:1;background:#ffe1a0;color:#341e2b;border-color:#fff0cc;font-size:17px}#call[aria-pressed=true]{background:#703f1d;border-color:#ffcd72;color:#ffe9aa}#status{min-height:2.6em;margin:7px auto 0;font-weight:600;color:#ffe6b6}button{touch-action:manipulation}
+</style></head><body><main><header><span class="brand">Krystal KaBop</span><button id="sound" aria-pressed="false">Sound off</button></header><h1>Special Delivery</h1><p>Drop Karamel. Flip him into the box.</p>
+<canvas width="760" height="960" tabindex="0" aria-label="Delivery tray. Tap a Cherry to shoot. Tap the flipper as Karamel lands, or press Space."></canvas>
+<footer><button id="call" aria-pressed="false">♢ Call the bell</button><button id="action">Shoot Cherry</button></footer><p id="status" role="status"></p></main>
+<script>
+const canvas=document.querySelector('canvas'),ctx=canvas.getContext('2d'),action=document.querySelector('#action'),call=document.querySelector('#call'),statusLine=document.querySelector('#status'),sound=document.querySelector('#sound');
+const sources=/*ASSETS*/{},art={};for(const [id,src] of Object.entries(sources)){art[id]=new Image();art[id].src=src}
+const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+let phase,elapsed,called,rang,sealed,x,y,vx,vy,aimX,aimY,tipTime=0,glint=0,sim=0,last=0,acc=0,enabled=false,audio;
+function say(text){statusLine.textContent=text}
+function note(hz,delay=0){if(!enabled||!audio)return;const t=audio.currentTime+delay,o=audio.createOscillator(),g=audio.createGain();o.type='sine';o.frequency.value=hz;g.gain.setValueAtTime(.001,t);g.gain.exponentialRampToValueAtTime(.13,t+.01);g.gain.exponentialRampToValueAtTime(.001,t+.30);o.connect(g).connect(audio.destination);o.start(t);o.stop(t+.31)}
+sound.onclick=()=>{enabled=!enabled;sound.textContent=enabled?'Sound on':'Sound off';sound.setAttribute('aria-pressed',enabled);if(enabled){audio||=new AudioContext();audio.resume();note(523)}};
+function state(s){phase=s;elapsed=0}
+function reset(){state('ready');called=rang=sealed=false;glint=tipTime=0;x=150;y=158;aimX=129;aimY=118;call.disabled=false;call.setAttribute('aria-pressed',false);action.disabled=false;action.textContent='Shoot Cherry';say('Tap either Cherry to free Karamel. For a gold seal, call the bell first.')}
+function toggleBell(){if(phase!=='ready')return;called=!called;call.setAttribute('aria-pressed',called);say(called?'Bell called! Flip near the tip to ring it on the way to the box.':'Tap either Cherry to free Karamel.')}
+call.onclick=toggleBell;
+function shoot(tx,ty){if(phase!=='ready')return;const d=Math.hypot(tx-67,ty-424);if(d<5||ty>=422)return;vx=(tx-67)*640/d;vy=(ty-424)*640/d;x=67;y=424;state('shot');call.disabled=true;action.textContent='Flip';action.disabled=true;note(392)}
+function flip(){if(phase!=='roll')return;const t=Math.min(1,elapsed/.95);vx=167-23*t;vy=-278-128*t;state('arc');tipTime=.24;action.disabled=true;say('Special delivery…');note(523)}
+function finish(win){state(win?'won':'lost');sealed=win&&rang&&called;action.disabled=false;action.textContent='Play again';say(win?(sealed?'Gold seal! You called the bell and delivered Karamel.':rang?'Bell delivery! Call it before shooting to earn the gold seal.':'Delivered! Try calling the bell and flipping near the tip.'):'Missed the paddle. Flip while Karamel is rolling across it.');if(win){note(659);note(880,.12)}}
+function primary(){if(phase==='ready')shoot(aimX,aimY);else if(phase==='roll')flip();else if(phase==='won'||phase==='lost')reset()}
+action.onclick=primary;
+function point(e){const r=canvas.getBoundingClientRect();return [(e.clientX-r.left)*380/r.width,(e.clientY-r.top)*480/r.height]}
+canvas.onpointerup=e=>{const [px,py]=point(e);if(phase==='ready'&&Math.hypot(px-249,py-285)<29){toggleBell();return}if(phase==='ready')shoot(px,py);else if(phase==='roll')flip()};
+window.onkeydown=e=>{if(e.code==='Space'&&!e.repeat&&(e.target===canvas||e.target===document.body)){e.preventDefault();primary()}};
+function step(dt){elapsed+=dt;sim+=dt;tipTime=Math.max(0,tipTime-dt);glint=Math.max(0,glint-dt);
+ if(phase==='shot'){x+=vx*dt;y+=vy*dt;if([130,170].some(cx=>Math.hypot(x-cx,y-117)<29)){state('wobble');x=150;y=156;note(740);say('Watch the paddle. Flip as Karamel rolls across it.')}else if(x<0||x>380||y<24){state('ready');x=150;y=158;call.disabled=false;action.disabled=false;action.textContent='Shoot Cherry';say('Aim for either red heart. Try again.')}}
+ else if(phase==='wobble'&&elapsed>.42){state('fall');vy=12}
+ else if(phase==='fall'){vy+=490*dt;y+=vy*dt;if(y>=390){y=390;state('roll');action.disabled=false;say('Flip now for the box. Wait until the tip for the bell.');note(262)}}
+ else if(phase==='roll'){x=150+52*elapsed;y=390+9*elapsed;if(elapsed>.95){state('spill');vx=60;vy=20;action.disabled=true}}
+ else if(phase==='arc'||phase==='spill'){const prev=y;vy+=565*dt;x+=vx*dt;y+=vy*dt;
+ if(phase==='arc'&&!rang&&Math.hypot(x-249,y-285)<27){rang=true;glint=.55;vx=102;vy=-72;note(659);note(880,.12)}
+ if(phase==='arc'&&vy>0&&prev<406&&y>=406&&x>=285&&x<=360)finish(true);else if(y>492||x>405)finish(false)}
+}
+function line(x1,y1,x2,y2,color,w){ctx.strokeStyle=color;ctx.lineWidth=w;ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke()}
+function text(str,x,y,size,color='#ffe7ad'){ctx.fillStyle=color;ctx.font='bold '+size+'px Georgia';ctx.textAlign='center';ctx.fillText(str,x,y)}
+function sprite(id,x,y,size,rot=0){ctx.save();ctx.translate(x,y);ctx.rotate(rot);if(art[id]?.naturalWidth)ctx.drawImage(art[id],-size/2,-size/2,size,size);ctx.restore()}
+function draw(){ctx.setTransform(2,0,0,2,0,0);const bg=ctx.createLinearGradient(0,0,0,480);bg.addColorStop(0,'#49283e');bg.addColorStop(.62,'#271d36');bg.addColorStop(1,'#511e39');ctx.fillStyle=bg;ctx.fillRect(0,0,380,480);
+ for(let i=0;i<14;i++)for(let j=0;j<18;j++){ctx.fillStyle=(i+j)%3?'#ffffff0b':'#f4b77822';ctx.fillRect(i*30+(j%2)*15,j*30,2,2)}
+ ctx.strokeStyle='#bd8f6266';ctx.lineWidth=1;ctx.strokeRect(9,9,362,462);text('K R Y S T A L   P A R C E L   C O.',190,37,14);
+ line(80,68,220,68,'#ae815f',5);for(const px of [130,170]){line(px,69,px,97,'#e0ab72',2);if(['ready','shot'].includes(phase))sprite('C',px,117,45)}
+ if(phase==='wobble'&&!reduced.matches){const t=elapsed/.42;for(let i=0;i<12;i++){const a=i*Math.PI/6;text('✦',150+Math.cos(a)*(21+34*t),119+Math.sin(a)*(12+32*t),9,'#ffabc5')}}
+ // The brass bell hangs at the actual collision point.
+ ctx.save();ctx.translate(249,285);if(glint&&!reduced.matches)ctx.rotate(.18*Math.sin(glint*40));line(0,-38,0,-15,'#d0a374',2);
+ ctx.shadowColor='#ffcb65';ctx.shadowBlur=called||glint?12:0;ctx.fillStyle=called?'#ffce65':'#c39a66';ctx.beginPath();ctx.moveTo(-17,8);ctx.quadraticCurveTo(-12,5,-12,-3);ctx.bezierCurveTo(-12,-21,12,-21,12,-3);ctx.quadraticCurveTo(12,5,17,8);ctx.closePath();ctx.fill();text('●',0,15,12);ctx.restore();
+ text(rang?'DING!':called?'BELL CALLED':'BRASS BELL',249,317,11);
+ sprite('gift-box',322,421,91);line(284,406,360,406,'#ffe1a6',2);
+ if(phase==='won'){const closed=reduced.matches?1:Math.min(1,elapsed/.38);ctx.fillStyle='#bb4875';ctx.fillRect(283,389+closed*12,78,9);ctx.fillStyle='#ffdf8d';ctx.fillRect(316,389+closed*12,10,9)}
+ ctx.save();ctx.translate(135,405);ctx.rotate(tipTime?-.5*tipTime/.24:.16);ctx.lineCap='round';line(0,0,66,0,'#8e465f',16);line(0,-2,66,-2,'#efb580',6);line(50,-2,65,-2,'#ffe9a3',6);ctx.restore();
+ const hanging=['ready','shot'].includes(phase);if(hanging||phase==='wobble'){sprite('K',150,158,50,phase==='wobble'&&!reduced.matches?.12*Math.sin(elapsed*43):0)}
+ else if(!['won','lost'].includes(phase)){sprite('K',x,y,50,reduced.matches?0:phase==='roll'?elapsed*1.9:phase==='arc'?elapsed*3:0)}
+ if(phase==='ready'){ctx.setLineDash([2,8]);line(67,423,aimX,aimY,'#fbdca280',2);ctx.setLineDash([]);sprite('C',67,424,44)}
+ if(phase==='wobble'||phase==='fall'){const ky=phase==='wobble'?158:y;text('!',173,ky-14,19,'#ffd697')}
+ if(phase==='shot')sprite('C',x,y,44);
+ if(phase==='won'){text(sealed?'★ GOLD SEAL ★':'DELIVERED',190,224,29);if(sealed){ctx.fillStyle='#ffc965';ctx.beginPath();ctx.arc(322,419,Math.max(1,Math.min(15,(elapsed-.18)*75)),0,Math.PI*2);ctx.fill();if(elapsed>.3)text('★',322,424,17,'#764629')}}
+ if(phase==='lost')text('MISSED DELIVERY',190,224,24);
+}
+function frame(now){acc+=Math.min(.05,(now-(last||now))/1000);last=now;while(acc>=1/120){step(1/120);acc-=1/120}draw();requestAnimationFrame(frame)}
+reset();requestAnimationFrame(frame);
+</script></body></html>

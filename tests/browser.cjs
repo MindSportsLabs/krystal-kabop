@@ -63,96 +63,98 @@ async function main(){
   ({sessionId}=await send('Target.attachToTarget',{targetId,flatten:true},true));
   await send('Runtime.enable');await send('Page.enable');
   await send('Emulation.setDeviceMetricsOverride',{width:1100,height:820,deviceScaleFactor:1,mobile:false});
-  await send('Page.navigate',{url:pathToFileURL(resolve(__dirname,'../public/index.html')).href});
+  await send('Network.enable');
+  await send('Network.emulateNetworkConditions',{offline:true,latency:0,downloadThroughput:0,uploadThroughput:0});
+  await send('Page.navigate',{url:pathToFileURL(resolve(process.argv[2]||resolve(__dirname,'../public/index.html'))).href});
   await until('typeof game!=="undefined" && Boolean(game)');
   await until('Object.keys(crewImages).length===6 && cabinet.naturalWidth>0');
-  await snapshot('desktop-home');
+  await until('Object.keys(equipment).length===3');
   await evaluate('$("primary").click()');
-  await snapshot('desktop-play');
-  await evaluate('game.remaining=.9');
-  await shot(9,'normal');
-  assert(await evaluate('game.remaining>4 && game.remaining<=5'));
-  await shot(-51.25,'normal');
-  assert.equal(await evaluate('game.state'),'aim');
-  assert.equal(await evaluate('game.slots.every(s=>s.candy)'),true);
-  assert(await evaluate('game.remaining>4 && game.remaining<=5'));
-  await shot(-66.5,'normal');
-  assert.equal(await evaluate('game.state'),'won');
-  assert.equal(await evaluate('game.score'),10050);
-  assert.equal(await evaluate('game.slots.filter(s=>s.candy).length'),12);
-  assert(await evaluate('game.events.some(e=>e.kind==="wall")&&game.events.some(e=>e.kind==="bumper")'));
-  await until('overlay==="result"');await snapshot('desktop-win');assert.equal(await evaluate('$("stamp").textContent'),'✦ First Bank');assert(await evaluate('!$("keepsake").hidden'));
-  await evaluate('$("primary").click();$("tray").value="1";$("tray").onchange({target:$("tray")})');
+  await snapshot('desktop-workshop');
+  const routes=require('./rising-routes.json');
   await send('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true});
-  await send('Emulation.setTouchEmulationEnabled',{enabled:true,maxTouchPoints:1});await delay(250);
-  assert.equal(await evaluate('overlay'), 'home');
-  assert.match(await evaluate('$("trayTip").textContent'),/Turbo/);
-  await evaluate('$("primary").click()');await snapshot('mobile-play');
-  for(const action of [[-48,'swap'],[-66,'swap'],[-65,'power'],[-13.5,'power']])await shot(...action,true);
-  assert.equal(await evaluate('game.state'),'won');
-  assert.equal(await evaluate('game.score'),9650);
-  await snapshot("mobile-win");
-
-  assert(await evaluate('game.events.some(e=>e.kind==="detach")'));
-  await until('overlay==="result"');await evaluate('$("primary").click()');
-  assert.equal(await evaluate('overlay'),'home');await evaluate('$("primary").click()');
-  const before=await evaluate('game.shots');
-  const box=await evaluate('(()=>{const r=board.getBoundingClientRect();return {x:r.left+r.width/2,y:r.top+r.height/2}})()');
-  await send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[box]});
-  await send('Input.dispatchTouchEvent',{type:'touchCancel',touchPoints:[]});
-  assert.equal(await evaluate('game.shots'),before);
-  await evaluate('game.shots=1;aim(0);board.focus()');
-  await tapKey(' ','Space');await until('game.state==="lost"');
-  assert.equal(await evaluate('game.reason'),'Out of shots');
-  await until('overlay==="result"');await evaluate('$("primary").click()');
-  assert.equal(await evaluate('game.shots'),5);
-  await evaluate('$("tray").value="2";$("tray").dispatchEvent(new Event("change"))');
-  await send('Emulation.setTouchEmulationEnabled',{enabled:false});
-  await send('Emulation.setDeviceMetricsOverride',{width:1100,height:820,deviceScaleFactor:1,mobile:false});
-  assert.match(await evaluate('$("trayTip").textContent'),/flipper/);await evaluate('$("primary").click();aim(64*Math.PI/180);board.focus()');
-  await tapKey(' ','Space');await until('game.state==="aim"');
-  await tapKey('x','KeyX');
-  await evaluate(`aim(-49.5*Math.PI/180);
-    (()=>{const step=game.step.bind(game);let tick=0;game.step=()=>{
-      if(game.state==="resolve" && tick++===58)$("leftFlip").click();
-      step();
-    }})()`);
-  await tapKey(' ','Space');await until('game.state==="aim"');
-  assert(await evaluate('game.events.some(e=>e.kind==="flipHit")'));
-  assert.match(await evaluate('message'),/Forge Loop/);
-  await tapKey('g','KeyG');await evaluate('aim(-21*Math.PI/180)');
-  await tapKey(' ','Space');await until('game.state==="won"');
-  assert.equal(await evaluate('game.score'),20650);
-  await until('overlay==="result"');await snapshot('forge-win');
-  assert(await evaluate('!$("nextTray").hidden'));
-  await evaluate('$("nextTray").click()');
-  assert.equal(await evaluate('game.level.name'),'Sugar Switchback');
-  await evaluate('$("primary").click()');
-  for(const [i,[degrees,mode]] of [[-46.5,'swap'],[20.5,'swap'],[-51,'normal']].entries()){
-    if(mode==='swap')await tapKey('x','KeyX');
-    await evaluate(`aim(${degrees}*Math.PI/180)`);
-    await tapKey(' ','Space');
-    await until('game.state==="aim"||game.state==="won"');
-    assert.equal(await evaluate('game.phase'),(i+1)%2);
+  for(const [width,height] of [[320,568],[375,667],[844,390],[390,844]]){
+    await send('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile:true});
+    await evaluate('start(2)');
+    for(const expanded of [false,true]){
+      const visible=await evaluate(`(()=>{
+        $("moreHelp").open=${expanded};
+        const button=$("primary"),r=button.getBoundingClientRect();
+        return r.top>=0 && r.bottom<=innerHeight &&
+          [r.top+2,r.bottom-2].every(y=>document.elementFromPoint(r.x+r.width/2,y)===button);
+      })()`);
+      assert(visible,`Start level clipped at ${width}×${height}, expanded=${expanded}`);
+    }
+    await evaluate('$("primary").click()');
+    const layout=await evaluate(`(()=>{
+      const bounds=id=>$(id).getBoundingClientRect();
+      return {overflow:document.documentElement.scrollWidth-innerWidth,
+        board:bounds("board").height,controlBottom:bounds("rightFlip").bottom,
+        touchHeight:bounds("rightFlip").height};
+    })()`);
+    assert(layout.overflow<=1 && layout.board>190 && layout.controlBottom<=height+1 && layout.touchHeight>=44,JSON.stringify({width,height,layout}));
+    await until('!$("pause").disabled');
+    await evaluate('$("pause").click()');
+    assert(await evaluate('overlay==="paused"&&!$("brief").hidden'));
   }
-  assert.equal(await evaluate('game.state'),'won');
-  assert.equal(await evaluate('game.score'),17250);
-  assert.match(await evaluate('message'),/Switchback Streak/);
-  await until('overlay==="result"');await snapshot('switchback-win');
-  await evaluate(`start(0);show(null);game=new Game({...LEVELS[0],opening:"BC",recipe:"CCCCBBBB",rows:[".CC..C...CC",".B.......C","BBB........"]},effect);
-    for(const c of [...game.grid.values()])if(c.y>80)game.grid.delete(c.cell);
-    makeSlots();aim(20.345*Math.PI/180);board.focus()`);
-  assert.equal(await evaluate('prediction.cell.id'),8);
-  await tapKey(' ','Space');await until('game.state==="aim"');
-  assert.equal(await evaluate('game.grid.get(8)?.family'),'B');
-  await evaluate('start(0)');await delay(5200);assert.equal(await evaluate('game.remaining'),5);
-  await evaluate('$("primary").click();game.remaining=.5;pause()');
-  await delay(750);assert.equal(await evaluate('game.remaining'),.5);
-  await evaluate('pause()');await until('game.shots===4');assert.equal(await evaluate('game.state'),'aim');
-  await evaluate('game.shots=1;game.remaining=.1');await until('game.state==="lost"');
-  assert.equal(await evaluate('game.reason'),'Final shot clock expired');
+  for(let i=0;i<4;i++){
+    await evaluate(`start(${i})`);
+    await until('$("cardArt").complete && $("cardArt").naturalWidth>0');
+    await snapshot('card-'+i);
+    await evaluate('$("primary").click()');
+    if(!i)await snapshot('empty-box');
+    const started=Date.now();
+    for(const [index,[angle,mode,flips]] of routes[i][0].entries()){
+      if(mode==='swap')await tapKey('x','KeyX');
+      if(mode==='power')await tapKey('g','KeyG');
+      await evaluate(`aim(${angle}*Math.PI/180);board.focus()`);
+      if(flips.length)await evaluate(`{
+        const original=game.step.bind(game);let tick=0;const flips=${JSON.stringify(flips)};
+        game.step=()=>{if(game.state==='resolve'){for(const [t,side] of flips)if(t===tick)flip(side);tick++;}
+        original();if(!['flight','resolve'].includes(game.state))delete game.step;};
+      }`);
+      const preview=await evaluate('JSON.stringify(prediction.path)');
+      await tapKey(' ','Space');
+      assert.equal(await evaluate('JSON.stringify(game.flight.path)'),preview);
+      if(i===0){
+        while(await evaluate('game.state==="flight" || game.state==="resolve" || game.dropTicks>0')){
+          await snapshot('motion-'+index+'-'+String(await evaluate('game.tick')).padStart(5,'0'));await delay(45);
+        }
+      }
+      if(i===0&&index===1){await delay(430);await snapshot('blu-landed');}
+      await until('!game.dropTicks && ["aim","won","lost"].includes(game.state)');
+    }
+    console.log('Tray',i+1,'scripted win in',((Date.now()-started)/1000).toFixed(1),'seconds');
+    assert.equal(await evaluate('game.state'),'won');
+    if(i===0){for(let n=0;n<9;n++){await snapshot('wrap-'+n);await delay(110);}}
+    await until('overlay==="result"');
+    await evaluate('$("assortment").click()');
+    assert.equal(await evaluate('$("keepsake").classList.contains("wrapped")'),false);
+    await snapshot('open-gift-'+i);
+  }
+  await evaluate('start(0);$("primary").click()');
+  await send('Emulation.setTouchEmulationEnabled',{enabled:true});
+  const point=await evaluate('(()=>{const r=board.getBoundingClientRect();return {x:r.left+r.width*.56,y:r.top+r.height*.45}})()');
+  await send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[point]});
+  await send('Input.dispatchTouchEvent',{type:'touchCancel',touchPoints:[]});
+  assert.equal(await evaluate('game.shotId'),0);
+  await send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[point]});
+  await send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+  assert.equal(await evaluate('game.shotId'),1);
+  await evaluate('window.dispatchEvent(new Event("blur"))');
+  const paused=await evaluate('game.tick');
+  await delay(100);
+  assert.equal(await evaluate('game.tick'),paused);
+  await evaluate('$("primary").click()');
+  await until('game.state==="aim"');
+  await evaluate('game.spendAimTime(game.roundRemaining=0.1)');
+  await until('overlay==="result"');
+  assert.equal(await evaluate('game.state'),'lost');
+  await evaluate('$("primary").click()');
+  assert(await evaluate('!overlay && game.shots===15 && game.state==="aim"'));
   assert.deepEqual(errors,[]);
-  console.log('Four timed tray wins, trick goals, five-second resets and level cards, pause, timeout, bank placement and touch controls passed.');
+  console.log('Four complete browser wins, illustrated level cards, shared trajectory, descent and gift reveals passed.');
+
 }
 const timeout=setTimeout(()=>{console.error('Chrome timed out');chrome.kill();process.exit(1);},69000);
 main().catch(e=>{console.error(e);process.exitCode=1;}).finally(()=>{clearTimeout(timeout);chrome.kill();});

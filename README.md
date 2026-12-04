@@ -2,11 +2,17 @@
 
 Aim, bank candy off bumpers, and fill a gift box across four arcade trays. Drag and release to shoot, or use the arrow keys and Space. X swaps candy, G arms an earned Gush Shot, and Z/M operate the Forge flippers.
 
-Each tray requires a full gift box and its displayed trick goal. Every level starts with a goal card. Press Start level for five shots with five seconds to aim each one. A timeout spends one shot. The clock pauses during flight and cascades, and bank matches reward extra points.
+Candy Lab is the current Rising Tray playtest build. Sugar Pinball opens with 15 shots, a 5-second shot clock, and 70 seconds of aiming time. The loaded-candy portrait identifies the next shot. Scoring shots trigger a three-reel candy payout. Each tray has its own shot budget, aiming clock, signature trick, and authored feed rows. The top rail previews the incoming colors. The shared round clock spends only aiming time. A shot timeout advances the turn counter. Falling pieces can safely cross the danger line; an attached candy crossing it ends the round.
+
+Run `node tests/rising.cjs` for two winning replays per tray, including missed-shot recovery. Run `node tests/browser.cjs` for the phone-size Chrome playthroughs. Set `CHROME_PATH` to a local Chrome executable if needed.
 
 ## Run locally
 
 Open `public/index.html` in Chrome. The game and its artwork are embedded and work offline. After editing the source or artwork, regenerate the standalone page with `node build.mjs`.
+
+## Special Delivery experiment
+
+Run `node build-delivery.mjs` to build the separate single-flipper delivery experiment. Open `Krystal_KaBop_Special_Delivery.html` in the parent directory.
 
 ## Publish
 

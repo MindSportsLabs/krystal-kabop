@@ -13,9 +13,8 @@ const LEVELS = [
     "name": "Sugar Pinball",
     "rule": "bank",
     "seed": 12126,
-    "shots": 5,
     opening:"MCC", recipe:"MMMMMKKKCCCB", hint:9,
-    rows:[".CC..MM..CC",".B..MMM..C","....KKK...."],
+    rows:["CCC..MM..CC","CB..MMM..C","C...KKK....","K.........","KK.........",".M........",".MM........",".K........",".K.........","M.........","MM.........","M.........","K..........","K........."],
     "bumpers": [
       {
         "x": 110,
@@ -33,7 +32,6 @@ const LEVELS = [
     "name": "Crystal Circuit",
     "rule": "turbo",
     "seed": 12127,
-    "shots": 5,
     "opening": "MP",
     "recipe": "CCFFMMPPBBPB",
     "rows": [
@@ -42,7 +40,8 @@ const LEVELS = [
       "FFMMPPBBCCF",
       "FFMMPPBBCC",
       "MMPPBBCCFFM",
-      "MMPPBBCCFF"
+      "MMPPBBCCFF",
+      ".........FF",".........B",".........BB",".........P",".........PP",".........M","..........M"
     ],
     "bumpers": [
       {
@@ -51,35 +50,43 @@ const LEVELS = [
         "type": "multiplier"
       },
       {
-        "x": 330,
+        "x": 295,
         "y": 385,
         "type": "turbo"
       },
-      {"x":58,"y":477,"type":"turbo","returnGate":true}
+      {"x":58,"y":477,"type":"turbo","returnGate":true},
+      {"x":335,"y":493,"type":"turbo","returnGate":true}
     ]
   },
   {
-    name:"Flipper Forge", rule:"forge", seed:593, shots:5, opening:"CMFK",
+    name:"Flipper Forge", rule:"forge", seed:593, opening:"CMFK",
     recipe:"CCCFFFMMKKBB",
-    rows:["CC.FF.MM.KK","CC.FF.MM.K","C..FF.MM.KK","CM.FK.MC.K","...KB.CC...", "...B..C..."],
+    rows:["CC.FF.MM.KK","CC.FF.MM.K","C..FF.MM.KK","CM.FK.MC.K","...KB.CC.KK", "...B..C..K","..........C",".........C",".........CC",".........B","..........B",".........K","..........K"],
     bumpers:[{x:110,y:365,type:"multiplier"},{x:310,y:365,type:"turbo"},{x:210,y:286,type:"forge"}],
     flippers:[{x:122,y:441,side:"left"},{x:298,y:441,side:"right"}]
   },
   {
-    name:"Sugar Switchback", rule:"switch", seed:1492, shots:5, opening:"PBKM", hint:24,
+    name:"Sugar Switchback", rule:"switch", seed:1492, opening:"PBKM", hint:24,
     recipe:"PPPKKKBBMMFF",
-    rows:[".PPKK.BBMM.","PP.KKBB.MM","PP.KF.BB.MM","PP.KF.BM.M","...FF...M..","...F......"],
+    rows:[".PPKK.BBMM.","PP.KKBB.MM","PP.KF.BB.MM","PP.KF.BM.M","...FF...MMM","...F.....M",".........MM",".........F","..........F",".........K",".........KK",".........P"],
     bumpers:[{x:116,y:356,type:"multiplier"},{x:309,y:405,type:"turbo"}],
     alternate:[{x:304,y:356,type:"multiplier"},{x:111,y:405,type:"turbo"}]
   }
 ];
 const R=17, DT=1/120, EPS=1e-7, MAX_ANGLE=67*Math.PI/180;
-const cells = Array.from({length:15}, (_,row)=>Array.from({length:11-row%2},(_,col)=>({
-  id:row*11+col,row,col,x:30+18*(row%2)+36*col,y:36+31.1769*row
-}))).flat();
-const cellById=new Map(cells.map(cell=>[cell.id,cell]));
+const PITCH=31.1769;
+const DROP_TICKS=32;
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
-const near=new Map(cells.map(a=>[a.id,cells.filter(b=>a!==b && distance(a,b)<36.01).map(b=>b.id)]));
+function lattice(parity){
+  const rows=Array.from({length:17},(_,row)=>{
+    const odd=(row+parity)%2;
+    return Array.from({length:11-odd},(_,col)=>({id:row*11+col,row,col,x:30+18*odd+36*col,y:36+PITCH*row}));
+  });
+  const cells=rows.flat();
+  return {rows,byId:new Map(cells.map(c=>[c.id,c])),near:new Map(cells.map(a=>[a.id,cells.filter(b=>a!==b&&distance(a,b)<36.01).map(c=>c.id)]))};
+}
+const layouts=[lattice(0),lattice(1)];
+const cellById=layouts[0].byId;
 const clamp=(v,min,max)=>Math.max(min,Math.min(max,v));
 const limit=(p,max)=>{const s=Math.hypot(p.vx,p.vy);if(s>max){p.vx*=max/s;p.vy*=max/s;}};
 function reflect(p,nx,ny,factor=1){
@@ -96,7 +103,8 @@ function circleHit(p,other,radius,maxTime){
 }
 function reachableSnap(p,hit,grid,bumpers){
   let best=null,bestDistance=Infinity;
-  const candidates=hit ? near.get(hit.cell).map(id=>cellById.get(id)) : cells.slice(0,11);
+  const layout=grid.layout||layouts[0];
+  const candidates=hit?layout.near.get(hit.cell).map(id=>layout.byId.get(id)):layout.rows[0];
   for(const cell of candidates){
     const d=distance(p,cell);
     if(d>54 || d>=bestDistance-EPS || grid.has(cell.id) || bumpers.some(b=>distance(b,cell)<39-EPS))continue;
@@ -178,7 +186,7 @@ function trace(angle,grid,bumpers,power,snapObstacles=bumpers){
 function flood(grid,start,allowed){
   const seen=new Set(start),queue=[...start];
   for(let i=0;i<queue.length;i++){
-    for(const id of near.get(queue[i])){
+    for(const id of (grid.layout||layouts[0]).near.get(queue[i])){
       if(!seen.has(id) && grid.has(id) && allowed(grid.get(id))){seen.add(id);queue.push(id);}
     }
   }
@@ -207,11 +215,14 @@ function shotPoints(ledger){
     factor=Math.min(4,factor+1);
     combos.push({name:"Switchback Streak",points:450});
   }
+  if(ledger.switchStreak>=3)combos.push({name:"Triple Switch",points:350});
+  if(ledger.closeCall)combos.push({name:"Close Call",points:750});
+  if(ledger.delivered&&(ledger.banks||ledger.shotBumper))combos.push({name:"Special Delivery",points:500});
   const rebounds=ledger.banks+Number(ledger.shotBumper);
   if(rebounds>=2)combos.push({name:rebounds>=3?"Triple Bank":"Double Bank",points:350*Math.min(4,rebounds)});
   if(ledger.rule==="bank" && ledger.banks && ledger.shotBumper)combos.push({name:"Bank Relay",points:600});
   if(ledger.rule==="turbo" && ledger.turbo && ledger.falls>=1 && n>=3)combos.push({name:"Turbo Chain",points:400});
-  if(ledger.rule==="forge" && ledger.flips && (ledger.secondary || ledger.forge)){
+  if(ledger.rule==="forge" && ledger.flips && ledger.forge){
     factor++;
     combos.push({name:"Forge Loop",points:600});
   }
@@ -220,17 +231,18 @@ function shotPoints(ledger){
   return {factor,combos,points:ledger.base*factor+400*ledger.banks+300*Number(ledger.shotBumper)+50*ledger.bumpers+
     combos.reduce((sum,combo)=>sum+combo.points,0)};
 }
-const SHOT_SECONDS=5;
 const CHALLENGES={
-  bank:{label:"Make 2 bank matches"},
-  turbo:{label:"Earn Turbo Chain",feat:"Turbo Chain"},
-  forge:{label:"Make a flipper save",feat:"Flipper Save"},
-  switch:{label:"Earn Switchback Streak",feat:"Switchback Streak"}
+  bank:{shots:15,seconds:5,round:70,turns:[7,12],feed:["CCMMKKCCBB","BBCCMMKKCCB"],label:"Bank shots matched"},
+  turbo:{shots:12,seconds:4,round:42,turns:[4,7,10],feed:["FFBBCCMMPP","PPBBFFCCMMP","MMFFBBPPCC"],label:"Turbo Chains earned"},
+  forge:{shots:9,seconds:6,round:45,turns:[3,7],feed:["CCFFMMBBKK","KKMMFFBBCCK"],label:"Flip into gold or break a shell"},
+  switch:{shots:14,seconds:3.5,round:43,turns:[4,8,12],feed:["PPBBMMFFKK","KKBBPPMMFFK","FFBBKKMMPP"],label:"Bumper matches in a row"}
 };
+for(const level of LEVELS)level.shots=CHALLENGES[level.rule].shots;
+
 class Game{
   constructor(level,emit=()=>{}){
     validateLevel(level);
-    this.challenge=CHALLENGES[level.rule];this.remaining=SHOT_SECONDS;this.bankMatches=0;
+    this.challenge=CHALLENGES[level.rule];this.roundRemaining=this.challenge.round;this.remaining=this.challenge.seconds;this.bankMatches=0;this.turboChains=0;this.feedIndex=0;this.dropTicks=0;
     this.level=level;this.emit=emit;
     this.feats=new Set();this.phase=0;this.switchStreak=0;
     this.bumpers=level.bumpers;
@@ -274,22 +286,55 @@ class Game{
     }
     return this.bag.pop()||null;
   }
-  get trickComplete(){return this.level.rule==="bank"?this.bankMatches>=2:this.feats.has(this.challenge.feat);}
+  get trickComplete(){
+    switch(this.level.rule){
+      case "bank":return this.bankMatches>=2;
+      case "turbo":return this.turboChains>=2;
+      case "forge":return this.feats.has("Forge Loop");
+      case "switch":return this.feats.has("Triple Switch");
+    }
+  }
+  get nextDrop(){return this.challenge.turns[this.feedIndex];}
+  get threatened(){return [...this.grid.values()].filter(c=>c.y+PITCH+R>=460);}
+  advance(){
+    if(this.shotId!==this.nextDrop)return;
+    const feed=this.challenge.feed[this.feedIndex++];
+    const layout=layouts[this.feedIndex%2];
+    const moved=new Map();moved.layout=layout;
+    for(const c of this.grid.values()){
+      c.cell+=11;c.y=layout.byId.get(c.cell).y;moved.set(c.cell,c);
+    }
+    this.grid=moved;
+    [...feed].forEach((f,col)=>this.add(layout.rows[0][col],f));
+    this.dropTicks=DROP_TICKS;this.event("advance");
+    if([...moved.values()].some(c=>c.y+R>=460)){
+      this.state="lost";this.reason="Candy reached the danger line";
+    }
+  }
   spendAimTime(seconds){
-    if(this.state!=="aim")return;
-    while(seconds>=this.remaining){
-      seconds-=this.remaining;
-      this.shots--;this.shotId++;
-      this.armed=false;this.swapped=false;
-      this.event("expired");
-      if(!this.shots){
-        this.remaining=0;this.state="lost";this.reason="Final shot clock expired";
+    if(this.state!=="aim"||this.dropTicks)return;
+    while(seconds>0){
+      const spent=Math.min(seconds,this.remaining,this.roundRemaining);
+      this.remaining-=spent;this.roundRemaining-=spent;seconds-=spent;
+      if(this.roundRemaining===0){
+        this.state="lost";this.reason="Round clock expired";
         this.event("settle",{state:"lost",count:0,points:0,factor:1,combos:[],reason:this.reason});
         return;
       }
-      this.remaining=SHOT_SECONDS;
+      if(this.remaining>0)return;
+      this.shots--;this.shotId++;
+      this.armed=false;this.swapped=false;
+      this.switchStreak=0;
+      if(this.level.alternate){this.phase=1-this.phase;this.bumpers=this.phase?this.level.alternate:this.level.bumpers;}
+      this.advance();this.event("expired");
+      if(!this.shots || this.state==="lost"){
+        this.remaining=0;this.state="lost";this.reason=this.reason||"Final shot clock expired";
+        this.event("settle",{state:"lost",count:0,points:0,factor:1,combos:[],reason:this.reason});
+        return;
+      }
+      this.remaining=this.challenge.seconds;if(this.dropTicks)return;
     }
-    this.remaining-=seconds;
+
   }
   swap(){
     if(this.state!=="aim" || this.swapped || this.armed || !this.next)return false;
@@ -303,9 +348,15 @@ class Game{
     this.log.push({action:"arm",tick:this.tick});
     return true;
   }
-  predict(angle){return trace(angle,this.grid,this.bumpers,this.armed,this.snapObstacles);}
+  predict(angle){
+    const blocked=[...this.snapObstacles];
+    for(let step=1;step<=this.challenge.turns.length-this.feedIndex;step++)
+      for(const b of this.snapObstacles)blocked.push({...b,y:b.y-PITCH*step});
+    return trace(angle,this.grid,this.bumpers,this.armed,blocked);
+  }
   fire(angle){
-    if(this.state!=="aim" || !this.current)return false;
+    if(this.state!=="aim" || this.dropTicks || !this.current)return false;
+    this.hadThreat=this.shotId+1===this.nextDrop&&this.threatened.length>0;
     this.flight=this.predict(angle);this.time=0;this.pathIndex=1;
     this.state="flight";this.shots--;this.shotId++;
     this.ledger={credited:new Set(),base:0,banks:0,bumpers:0,multiplier:false,waves:0,rule:this.level.rule,shotBumper:false,turbo:false,forge:false,falls:0,flips:0,secondary:0};
@@ -324,6 +375,7 @@ class Game{
     this.charge=Math.min(18,this.charge+1);
     if(before<9 && this.charge>=9)this.event("charged");
     const slot=this.slots.findIndex(s=>!s.candy && s.family===candy.family);
+    if(slot>=0 && type==="fall")l.delivered=true;
     if(slot>=0)this.slots[slot].candy=candy;
     else this.overflow++;
     this.event("collect",{candy,slot,type});
@@ -394,7 +446,7 @@ class Game{
     }else if(speed>=180){
       target.integrity-=speed>=420?2:1;
       if(target.integrity<=0){
-        this.remove(target,"secondary");this.support();
+        if(p.flipped)this.ledger.forge=true;this.remove(target,"secondary");this.support();
       }else this.event("damage",{candy:target});
     }
   }
@@ -452,6 +504,7 @@ class Game{
     limit(a,750);limit(b,750);
   }
   step(){
+    if(this.dropTicks){this.dropTicks--;return;}
     if(this.state!=="flight" && this.state!=="resolve")return;
     this.tick++;this.time+=DT;
     if(this.state==="flight"){
@@ -489,7 +542,9 @@ class Game{
       this.phase=1-this.phase;
       this.bumpers=this.phase?this.level.alternate:this.level.bumpers;
     }
+    this.ledger.closeCall=this.hadThreat&&!this.threatened.length;
     const result=shotPoints(this.ledger);
+    if(result.combos.some(c=>c.name==="Turbo Chain"))this.turboChains++;
     if(this.ledger.banks || this.ledger.shotBumper)this.feats.add("First Bank");
     if(this.ledger.falls)this.feats.add("Candy Catch");
     for(const combo of result.combos)this.feats.add(combo.name);
@@ -499,18 +554,19 @@ class Game{
     }
     this.score+=result.points;
     this.armed=false;this.swapped=false;
+    const unfilled=this.slots.filter(slot=>!slot.candy);
+    this.reason="";
+    if(unfilled.length||!this.trickComplete)this.advance();
     this.current=this.grid.size && [...this.grid.values()].some(c=>c.family===this.next)?this.next:this.draw();
     this.next=this.draw();
-    const unfilled=this.slots.filter(slot=>!slot.candy);
-    const active=new Set([...this.grid.values()].map(c=>c.family));
-    this.reason="";
+    if(this.state==="lost"){this.event("settle",{...result,count:this.ledger.credited.size,state:this.state,reason:this.reason});return;}
     if(!unfilled.length && this.trickComplete){this.state="won";this.score+=500;}
     else if(!this.shots){this.state="lost";this.reason="Out of shots";}
     else if([...this.grid.values()].some(c=>c.y+R>=460)){this.state="lost";this.reason="Candy reached the danger line";}
     else if(!this.grid.size){this.state="lost";this.reason=unfilled.length?"Tray empty with an unfinished order":"Tray cleared before the trick goal";}
-    else if(unfilled.some(s=>!active.has(s.family) && s.family!==this.current && s.family!==this.next)){
+    else if(unfilled.some(s=>!this.challenge.feed.slice(this.feedIndex).some(row=>row.includes(s.family)) && ![...this.grid.values()].some(c=>c.family===s.family) && s.family!==this.current && s.family!==this.next)){
       this.state="lost";this.reason="A required candy is gone. This order can’t be filled.";
-    }else{this.state="aim";this.remaining=SHOT_SECONDS;}
+    }else{this.state="aim";this.remaining=this.challenge.seconds;}
     this.event("settle",{...result,count:this.ledger.credited.size,state:this.state,reason:this.reason});
   }
 }
