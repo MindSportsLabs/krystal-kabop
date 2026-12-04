@@ -17,3 +17,9 @@ Run `node build-delivery.mjs` to build the separate single-flipper delivery expe
 ## Publish
 
 The public game is served at https://mindsportslabs.com/apps/krystal-kabop/ by Cloudflare Pages. The MindSportsLabs website repository contains a copy of the tested `public/index.html` at `apps/krystal-kabop/index.html`.
+
+## Delivery Tour campaign
+
+Open `public/delivery-tour.html` directly in a browser. The ten orders span the Strawberry Soda Kitchen, Moonmint Freezer, and Caramel Foundry. Shoot a Cherry to free the order candy, then tap the glowing flipper to deliver it. Call the bell before shooting and flip near the gold tip for a seal. Use one horizontal nudge per shot. Direction buttons or the arrow keys apply it.
+
+The level selector opens every tray for playtesting. The game remembers completed orders and best seals on this browser when local storage is available. Retrying a missed candy keeps the current order's packed candies. Leaving the level restarts that order. Use `node build-compass.mjs` to rebuild the tour and four-tray sampler. Run `node tests/delivery-tour.cjs` to exercise campaign progression in Chrome.

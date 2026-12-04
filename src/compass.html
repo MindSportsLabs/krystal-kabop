@@ -4,8 +4,14 @@
 #action{min-height:50px}
 #action.flip-ready{background:#ffde59;color:#271825;border:2px solid #fff6c4;box-shadow:0 0 0 3px #ce732d,0 0 20px #ffc457;font-weight:900}
 @media(prefers-reduced-motion:no-preference){#action.flip-ready{animation:flipGlow .85s ease-in-out infinite alternate}@keyframes flipGlow{to{box-shadow:0 0 0 4px #ffad41,0 0 26px #ffcf59}}}
-</style></head><body><main><header><span class="brand">Krystal KaBop!</span><button id="bell" aria-pressed="false">Call the bell</button></header><nav aria-label="Launcher position"></nav><h1></h1><p id="goal"></p><div class="field"><canvas width="768" height="960" tabindex="0" aria-label="Tap a red Cherry to shoot. Space shoots or flips. Arrow keys nudge."></canvas></div><div class="bar"><button id="left">← Nudge</button><button id="action"></button><button id="right">Nudge →</button></div><p id="status" role="status"></p></main>
+#tourBar:not([hidden]){display:flex;align-items:center;justify-content:center;gap:5px}select{min-width:0;flex:1;background:#173744;border:1px solid #698a90;color:#fff4db;border-radius:9px;min-height:44px;padding:5px;font-weight:bold}#ticket{font:800 12px system-ui;color:#ffe3ab;margin:2px auto 5px}
+.touring .field{width:min(100%,max(185px,calc((100svh - 285px)*.8)));position:relative}.touring h1{margin:4px 0}.touring #goal{font-size:14px}.touring #status{margin:4px 0}.touring header{margin-bottom:4px}
+#ticket:not([hidden]){display:flex;align-items:center;justify-content:center;gap:9px}
+#orderIcons{display:inline-flex;gap:3px}#orderIcons img{width:24px;height:24px;object-fit:contain;border-radius:50%;background:#0d2733;border:1px solid #bd9c70}#orderIcons img.packed{background:#ffdf89;border-color:#fff0b3}
+</style></head><body><main><header><span class="brand">Krystal KaBop!</span><button id="bell" aria-pressed="false">Call the bell</button></header><nav aria-label="Launcher position"></nav><section id="tourBar" hidden><select id="levels" aria-label="Delivery level"></select><button id="sound">Sound off</button><button id="pause">Pause</button></section><h1></h1><p id="goal"></p><div id="ticket" hidden><span id="progress"></span><span id="orderIcons"></span></div><div class="field"><canvas width="768" height="960" tabindex="0" aria-label="Tap a red Cherry to shoot. Space shoots or flips. Arrow keys nudge."></canvas></div><div class="bar"><button id="left">← Nudge</button><button id="action"></button><button id="right">Nudge →</button></div><p id="status" role="status"></p></main>
 <script>
+/*TOUR_CONFIG*/
+const tour=typeof orders!=="undefined";
 const $=id=>document.getElementById(id),canvas=document.querySelector('canvas'),c=canvas.getContext('2d'),art={};
 for(const [key,url] of Object.entries(/*ASSETS*/{})){art[key]=new Image();art[key].src=url}
 const trays={
@@ -16,62 +22,91 @@ const trays={
 };
 const G=570,deck=394,mouth=406,reduced=matchMedia('(prefers-reduced-motion:reduce)');
 let mode,tray,phase,age,x,y,vx,vy,target,nudged,called,rang,rollStart,flash,hitPeg,miss,sim=0;
+const candyNames={K:'Karamel',C:'Cherry',F:'Floss',B:'Blu',M:'Mel',P:'Peaches'};
+const chapters=['Strawberry Soda Kitchen','Moonmint Freezer','Caramel Foundry'];
+let level=0,packed=0,orderSeal=false,paused=false,muted=true,audio;
+let medals=[];
+if(tour){try{const saved=JSON.parse(localStorage.getItem('kabop.deliveryTour.v1')||'[]');if(Array.isArray(saved))medals=saved.map(n=>Math.min(2,Number(n)||0))}catch{}}
+const recipe=()=>tour?orders[level].recipe:'K';
+const passenger=()=>recipe()[Math.min(packed,recipe().length-1)];
+const chapter=()=>level<3?0:level<6?1:2;
+const boxPosition=()=>tray.box+(tray.travel||0)*Math.sin(sim*1.45);
+function tone(hz){if(!audio||muted)return;const o=audio.createOscillator(),g=audio.createGain();o.connect(g).connect(audio.destination);o.frequency.value=hz;g.gain.setValueAtTime(.09,audio.currentTime);g.gain.exponentialRampToValueAtTime(.001,audio.currentTime+.21);o.start();o.stop(audio.currentTime+.22)}
+function updateTicket(){if(!tour)return;
+ $('progress').textContent=chapters[chapter()]+' · '+packed+' / '+recipe().length+' packed'+(orders[level].seal?(orderSeal?' · ✓ Gold seal':' · Gold seal needed'):'');
+ const icons=$('orderIcons');icons.replaceChildren();
+ for(const [i,key] of [...recipe()].entries()){
+   const img=art[key].cloneNode();img.alt=candyNames[key]+(i<packed?' packed':' needed');img.classList.toggle('packed',i<packed);icons.append(img);
+ }
+}
+function refreshMenu(){if(!tour)return;for(const [i,opt] of [...$('levels').options].entries())opt.textContent=(i+1)+'. '+orders[i].name+(medals[i]===2?' ★':medals[i]?' ✓':'')}
+function begin(i){level=i;packed=0;orderSeal=false;sim=0;paused=false;$('pause').textContent='Pause';$('levels').value=i;setup(orders[i].mode)}
+function togglePause(){if(!tour)return;paused=!paused;$('pause').textContent=paused?'Resume':'Pause';controls();if(!paused)last=performance.now()}
+function deliver(){
+ if(!tour){state('won',rang&&called?'Gold seal! Called bell and gift delivered.':rang?'Bell delivery! Call it before shooting to earn a gold seal.':'Delivered! Try a later flip for the bell.');return}
+ orderSeal ||= rang&&called;
+ if(orders[level].seal&&!orderSeal&&packed===recipe().length-1){fail('This order needs a gold seal. Call the bell and flip from the tip.');return}
+ packed++;updateTicket();tone(880);
+ if(packed<recipe().length){state('packed','Packed! Next up: '+candyNames[passenger()]+'.');return}
+ medals[level]=Math.max(medals[level]||0,orderSeal?2:1);try{localStorage.setItem('kabop.deliveryTour.v1',JSON.stringify(medals))}catch{}
+ refreshMenu();state('won',level===9?'Tour complete! Replay any order to collect its gold seal.':'Order complete! Your next tray is ready.')
+}
 const keys=Object.keys(trays);
-for(const key of keys){const b=document.createElement('button');b.textContent=key;b.onclick=()=>setup(key);document.querySelector('nav').append(b)}
+if(!tour)for(const key of keys){const b=document.createElement('button');b.textContent=key;b.onclick=()=>setup(key);document.querySelector('nav').append(b)}
 function state(next,msg){phase=next;age=0;if(msg)$('status').textContent=msg;controls()}
-function controls(){const canNudge=!nudged&&['shot','fall','arc'].includes(phase);$('left').disabled=$('right').disabled=!canNudge;
+function controls(){updateTicket();const canNudge=!nudged&&['shot','fall','arc'].includes(phase);$('left').disabled=$('right').disabled=!canNudge;
  $('bell').disabled=phase!=='ready';$('bell').setAttribute('aria-pressed',called);$('bell').textContent=called?'Bell called ✓':'Call the bell';
  $('action').classList.toggle('flip-ready',phase==='roll');
- $('action').disabled=!['ready','roll','won','lost'].includes(phase);$('action').textContent=phase==='ready'?'Shoot Cherry':phase==='won'||phase==='lost'?'Play again':phase==='roll'?'Tap to Flip':phase==='fall'||phase==='release'?'Get ready…':'Flip'}
-function setup(key){mode=key;tray=trays[key];document.querySelector('h1').textContent=key+' · '+tray.name;$('goal').textContent=tray.goal;
+ $('action').disabled=!['ready','roll','won','lost','packed'].includes(phase);$('action').textContent=phase==='ready'?'Shoot Cherry':phase==='packed'?'Next candy':phase==='won'&&tour?(level===9?'Replay tour':'Next level'):phase==='lost'&&tour?'Retry candy':phase==='won'||phase==='lost'?'Play again':phase==='roll'?'Tap to Flip':phase==='fall'||phase==='release'?'Get ready…':'Flip';if(paused){for(const id of ['left','right','action','bell'])$(id).disabled=true}}
+function setup(key){mode=key;tray=tour?{...trays[key],...orders[level]}:trays[key];document.querySelector('h1').textContent=tour?'Level '+(level+1)+' · '+tray.name:key+' · '+tray.name;$('goal').textContent=tray.hint||tray.goal;
  for(const b of document.querySelectorAll('nav button'))b.setAttribute('aria-pressed',b.textContent===key);
- target=0;nudged=called=rang=hitPeg=false;flash=0;[x,y]=tray.gun;vx=vy=0;state('ready','Tap a Cherry to fire. Flip early for the box or near the gold tip for the bell.')}
+ target=0;nudged=called=rang=hitPeg=false;flash=0;[x,y]=tray.gun;vx=vy=0;state('ready',tour?'Deliver '+candyNames[passenger()]+'. Tap a Cherry or press Shoot.':'Tap a Cherry to fire. Flip early for the box or near the gold tip for the bell.')}
 function cradle(){
  const [a,b]=tray.supports;return [(a[0]+b[0])/2,Math.max(a[1],b[1])+32]
 }
 function fire(px,py){const [gx,gy]=tray.gun,d=Math.hypot(px-gx,py-gy);if(d<8)return;
- x=gx;y=gy;vx=520*(px-gx)/d;vy=520*(py-gy)/d;state('shot','One nudge available. Save it to steer Karamel, or use it on the shot.')}
-function nudge(dir){if(nudged||!['shot','fall','arc'].includes(phase))return;vx+=dir*82;nudged=true;flash=.25;controls();$('status').textContent='Nudge used.'}
+ x=gx;y=gy;tone(390);vx=520*(px-gx)/d;vy=520*(py-gy)/d;state('shot','One nudge available. Save it to steer Karamel, or use it on the shot.')}
+function nudge(dir){if(paused||nudged||!['shot','fall','arc'].includes(phase))return;vx+=dir*82;nudged=true;flash=.25;controls();$('status').textContent='Nudge used.'}
 function flip(){const t=Math.max(0,Math.min(1,(x-tray.pivot-24)/66));
  const high=Math.min(1,Math.max(0,(t-.32)/.57));
  const lift=285+115*high,flight=(lift+Math.sqrt(lift*lift+2*G*(mouth-y)))/G;
  const bellTime=(lift-Math.sqrt(Math.max(1,lift*lift-2*G*(y-tray.bell[1]))))/G;
- vx=(1-high)*(tray.box-x)/flight+high*(tray.bell[0]-x)/bellTime;vy=-lift;
- flash=.18;state('arc','Delivery in flight!')}
-function primary(){if(phase==='ready')fire(...tray.supports[target]);else if(phase==='roll')flip();else if(['won','lost'].includes(phase))setup(mode)}
+ vx=(1-high)*(boxPosition()-x)/flight+high*(tray.bell[0]-x)/bellTime;vy=-lift;
+ flash=.18;tone(523);state('arc','Delivery in flight!')}
+function primary(){if(paused)return;if(tour&&phase==='won'){begin((level+1)%orders.length);return}if(phase==='packed'){setup(mode);return}if(phase==='ready')fire(...tray.supports[target]);else if(phase==='roll')flip();else if(['won','lost'].includes(phase))setup(mode)}
 $('action').onclick=primary;$('left').onclick=()=>nudge(-1);$('right').onclick=()=>nudge(1);$('bell').onclick=()=>{called=!called;controls()};
 function point(e){const r=canvas.getBoundingClientRect();return [(e.clientX-r.left)*384/r.width,(e.clientY-r.top)*480/r.height]}
-canvas.onpointerup=e=>{if(phase==='ready')fire(...point(e));else if(phase==='roll')flip()};
-window.onkeydown=e=>{if(e.repeat)return;if(['ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();nudge(e.key==='ArrowLeft'?-1:1)}
+canvas.onpointerup=e=>{if(paused)return;if(phase==='ready')fire(...point(e));else if(phase==='roll')flip()};
+window.onkeydown=e=>{if(e.repeat||e.target.tagName==='SELECT')return;if(['ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();nudge(e.key==='ArrowLeft'?-1:1)}
  else if(e.code==='Space'&&e.target.tagName!=='BUTTON'){e.preventDefault();primary()}};
-function fail(reason){state('lost',reason+' Tap Play again.')}
-function step(dt){age+=dt;sim+=dt;flash=Math.max(0,flash-dt);
+function fail(reason){state('lost',reason+(tour?' Tap Retry candy.':' Tap Play again.'))}
+function step(dt){if(paused)return;age+=dt;sim+=dt;flash=Math.max(0,flash-dt);
  if(phase==='shot'){x+=vx*dt;y+=vy*dt;const i=tray.supports.findIndex(([cx,cy])=>Math.hypot(x-cx,y-cy)<24);
- if(i>=0){target=i;[x,y]=cradle();vx=0;vy=0;state('release','Karamel is loose. Watch the paddle.')}
+ if(i>=0){target=i;[x,y]=cradle();vx=0;vy=0;state('release',candyNames[passenger()]+' is loose. Watch the paddle.')}
  else if(x<0||x>384||y<0||y>480)fail('Shot missed. Aim at a red Cherry.')}
  else if(phase==='release'){
  const [cx,cy]=cradle(),t=Math.min(1,age/.27);
  x=cx+(tray.supports[target][0]-cx)*t;y=cy+8*t*t;
  if(t===1)state('fall')
  }
- else if(phase==='fall'){vy+=G*dt;x+=vx*dt;y+=vy*dt;
+ else if(phase==='fall'){vx+=(tray.wind||0)*dt;vy+=G*dt;x+=vx*dt;y+=vy*dt;
  if(mode==='North'&&!hitPeg&&Math.hypot(x-160,y-242)<29){hitPeg=true;vx+=(x<160?-1:1)*48;vy*=.77;flash=.18}
- if(y>=deck){if(x<tray.pivot-16||x>tray.pivot+92){fail('Karamel missed the paddle. Nudge toward it.');return}
- rollStart=x;y=deck;state('roll','Flip now for a direct gift. Wait for the gold tip to ring the bell.')}}
- else if(phase==='roll'){x=rollStart+54*age;y=deck+Math.max(0,x-tray.pivot)*.075;
- if(x>tray.pivot+94)fail('Too late! Flip before Karamel leaves the tip.')}
+ if(y>=deck){if(x<tray.pivot-16||x>tray.pivot+92){fail(candyNames[passenger()]+' missed the paddle. Nudge toward it.');return}
+ tone(620);rollStart=x;y=deck;state('roll','Flip now for a direct gift. Wait for the gold tip to ring the bell.')}}
+ else if(phase==='roll'){x=rollStart+(tray.speed||54)*age;y=deck+Math.max(0,x-tray.pivot)*.075;
+ if(x>tray.pivot+94)fail('Too late! Flip before the candy leaves the tip.')}
  else if(phase==='arc'){const prevX=x,prevY=y;vy+=G*dt;x+=vx*dt;y+=vy*dt;
- if(mode==='East'&&prevX<221&&x>=221&&y>359){fail('Clipped the divider. Try a later flip.');return}
- if(!rang&&Math.hypot(x-tray.bell[0],y-tray.bell[1])<19){rang=true;flash=.6;vy=-76;const t=(76+Math.sqrt(76*76+2*G*(mouth-y)))/G;vx=(tray.box-x)/t}
- if(vy>0&&prevY<mouth&&y>=mouth&&Math.abs(x-tray.box)<37){state('won',rang&&called?'Gold seal! Called bell and gift delivered.':rang?'Bell delivery! Call the bell first for a gold seal.':'Delivered! Try a later flip for the bell.')}
+ if(mode==='East'&&prevX<221&&x>=221&&y>(tray.postTop||373)-14){fail('Clipped the divider. Try a later flip.');return}
+ if(!rang&&Math.hypot(x-tray.bell[0],y-tray.bell[1])<19){rang=true;tone(740);flash=.6;vy=-76;const t=(76+Math.sqrt(76*76+2*G*(mouth-y)))/G;vx=(boxPosition()-x)/t}
+ if(vy>0&&prevY<mouth&&y>=mouth&&Math.abs(x-boxPosition())<37){deliver()}
  else if(y>485||x<0||x>395)fail('Missed the box. Try an earlier flip or steer in the air.')}}
 function line(x1,y1,x2,y2,color,w){c.strokeStyle=color;c.lineWidth=w;c.beginPath();c.moveTo(x1,y1);c.lineTo(x2,y2);c.stroke()}
 function sprite(k,x,y,w,h=w,angle=0){if(!art[k]?.naturalWidth)return;c.save();c.translate(x,y);c.rotate(angle);c.drawImage(art[k],-w/2,-h/2,w,h);c.restore()}
 function label(s,x,y,n=12,color='#ffe6ac'){c.font='900 '+n+'px system-ui';c.fillStyle=color;c.textAlign='center';c.fillText(s,x,y)}
-function draw(){c.setTransform(2,0,0,2,0,0);c.fillStyle='#16444b';c.fillRect(0,0,384,480);sprite('candy-lab',192,240,384,480);c.fillStyle='#102234aa';c.fillRect(0,0,384,480);
+function draw(){c.setTransform(2,0,0,2,0,0);c.fillStyle='#16444b';c.fillRect(0,0,384,480);sprite(tour?['route-soda','route-mint','route-foundry'][chapter()]:'candy-lab',192,240,384,480);c.fillStyle='#102234aa';c.fillRect(0,0,384,480);
  const [gx,gy]=tray.gun,[tx,ty]=tray.supports[target],angle=Math.atan2(tx-gx,gy-ty);
  if(mode==='West'){for(const [sx,sy] of tray.supports){line(sx-15,sy+28,sx-15,sy+64,'#78dcce99',3);line(sx+15,sy+28,sx+15,sy+64,'#78dcce99',3)}}
- if(mode==='East'){sprite('compass-post',221,402,15,68)}
+ if(mode==='East'){const top=tray.postTop||373;sprite('compass-post',221,(top+434)/2,15,434-top)}
  if(mode==='North'){sprite('aqua',160,242,26);label('✦',160,246,11)}
  if(phase==='ready'){c.setLineDash([3,7]);line(gx,gy,tx,ty,'#ffe6bfaa',2);c.setLineDash([])}
  sprite('blaster',gx,gy,47,59,angle);
@@ -80,12 +115,12 @@ function draw(){c.setTransform(2,0,0,2,0,0);c.fillStyle='#16444b';c.fillRect(0,0
    const [cx,cy]=cradle();for(const [sx,sy] of tray.supports)line(sx,sy,cx,cy,'#ffcf85',3)
  }
  for(const [i,[cx,cy]] of tray.supports.entries()){if(['ready','shot'].includes(phase)||i!==target)sprite('C',cx,cy,39)}
- if(['ready','shot'].includes(phase))sprite('K',...cradle(),45);
+ if(['ready','shot'].includes(phase))sprite(passenger(),...cradle(),45);
  const [bx,by]=tray.bell;c.save();c.translate(bx,by);if(rang&&flash&&!reduced.matches)c.rotate(Math.sin(sim*36)*.15);
  if(called||rang){c.shadowColor='#ffe36e';c.shadowBlur=8}
  sprite('compass-bell',0,-2,37,47);c.restore();
  if(rang||called){const title=rang?'DING!':'CALLED BELL';c.fillStyle='#352236';c.beginPath();c.roundRect(bx-40,by+22,80,17,8);c.fill();label(title,bx,by+34,10)}
- sprite('workshop-box',tray.box,427,90,57);line(tray.box-37,mouth,tray.box+37,mouth,'#ffdc91',2);
+ sprite('workshop-box',boxPosition(),427,90,57);line(boxPosition()-37,mouth,boxPosition()+37,mouth,'#ffdc91',2);
  if(phase==='roll'){
    const cx=tray.pivot+49;
    c.fillStyle='#ffdd5d';c.beginPath();c.roundRect(cx-52,338,104,26,10);c.fill();
@@ -94,15 +129,33 @@ function draw(){c.setTransform(2,0,0,2,0,0);c.fillStyle='#16444b';c.fillRect(0,0
  }
  c.save();if(phase==='roll'){c.shadowColor='#ffe56a';c.shadowBlur=12}
  c.translate(tray.pivot,408);c.rotate(phase==='arc'&&age<.24?-.46*(1-age/.24):.075);sprite('compass-flipper',39,1,114,28);c.restore();
- if(['release','fall','roll','arc'].includes(phase))sprite('K',x,y,43,43,reduced.matches?0:phase==='arc'?age*2:0);
- if(phase==='shot')sprite('C',x,y,32);if(phase==='won')sprite('K',tray.box,417,32);
- if(phase==='won'||phase==='lost'){
-   const gold=phase==='won'&&called&&rang;
+ if(tray.wind){label(tray.wind<0?'❮  ❮  COOL AIR':'COOL AIR  ❯  ❯',64,284,11,'#bcf4ff')}
+ if(['release','fall','roll','arc'].includes(phase))sprite(passenger(),x,y,43,43,reduced.matches?0:phase==='arc'?age*2:0);
+ if(phase==='shot')sprite('C',x,y,32);if(tour){for(let i=0;i<packed;i++)sprite(recipe()[i],boxPosition()+(i-(packed-1)/2)*20,419,25)}
+ else if(phase==='won')sprite(passenger(),boxPosition(),417,32);
+ if(phase==='won'||phase==='lost'||phase==='packed'){
+   const gold=phase==='won'&&(tour?orderSeal:called&&rang);
+   if(tour&&phase!=='lost'&&!reduced.matches&&age<1.15){
+     for(let i=0;i<18;i++){
+       const theta=i*2.4,r=24+age*(38+i%5*12);
+       c.save();c.translate(192+Math.cos(theta)*r,323+Math.sin(theta)*r*.63+age*age*16);
+       c.rotate(theta+age*2);c.globalAlpha=1-age/1.15;c.fillStyle=['#ffda77','#95ffef','#ffaaca'][i%3];c.fillRect(-2,-3,4,6);c.restore();
+     }
+   }
    sprite('compass-marquee',192,326,220,57);
-   label(phase==='lost'?'TRY AGAIN':gold?'GOLD SEAL':'DELIVERED!',192,332,18,'#fff1b8');
+   label(phase==='packed'?'CANDY PACKED':phase==='lost'?'TRY AGAIN':gold?'GOLD SEAL':'DELIVERED!',192,332,18,'#fff1b8');
  }
-
+ if(paused){c.fillStyle='#0a172cce';c.fillRect(0,0,384,480);label('PAUSED',192,240,24)}
 }
 let last=0,acc=0;function frame(now){acc+=Math.min(.05,(now-(last||now))/1000);last=now;while(acc>=1/120){step(1/120);acc-=1/120}draw();requestAnimationFrame(frame)}
-setup('West');requestAnimationFrame(frame);
+if(tour){
+ document.body.classList.add('touring');document.title='Krystal KaBop · Delivery Tour';document.querySelector('nav').hidden=true;
+ $('tourBar').hidden=false;$('ticket').hidden=false;
+ orders.forEach((_,i)=>$('levels').add(new Option('',i)));refreshMenu();
+ $('levels').onchange=()=>begin(Number($('levels').value));$('pause').onclick=togglePause;
+ $('sound').onclick=()=>{try{audio||=new AudioContext();audio.resume().catch(()=>{});muted=!muted;$('sound').textContent=muted?'Sound off':'Sound on';tone(660)}catch{}};
+ document.addEventListener('visibilitychange',()=>{if(document.hidden&&!paused)togglePause()});
+ const next=orders.findIndex((_,i)=>!medals[i]);begin(next<0?0:next);
+}else setup('West');
+requestAnimationFrame(frame);
 </script></body></html>
