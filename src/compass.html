@@ -71,8 +71,8 @@ function label(s,x,y,n=12,color='#ffe6ac'){c.font='900 '+n+'px system-ui';c.fill
 function draw(){c.setTransform(2,0,0,2,0,0);c.fillStyle='#16444b';c.fillRect(0,0,384,480);sprite('candy-lab',192,240,384,480);c.fillStyle='#102234aa';c.fillRect(0,0,384,480);
  const [gx,gy]=tray.gun,[tx,ty]=tray.supports[target],angle=Math.atan2(tx-gx,gy-ty);
  if(mode==='West'){for(const [sx,sy] of tray.supports){line(sx-15,sy+28,sx-15,sy+64,'#78dcce99',3);line(sx+15,sy+28,sx+15,sy+64,'#78dcce99',3)}}
- if(mode==='East'){line(221,373,221,433,'#ffc294',9)}
- if(mode==='North'){c.fillStyle='#f6ac59';c.beginPath();c.arc(160,242,12,0,Math.PI*2);c.fill();label('✦',160,247)}
+ if(mode==='East'){sprite('compass-post',221,402,15,68)}
+ if(mode==='North'){sprite('aqua',160,242,26);label('✦',160,246,11)}
  if(phase==='ready'){c.setLineDash([3,7]);line(gx,gy,tx,ty,'#ffe6bfaa',2);c.setLineDash([])}
  sprite('blaster',gx,gy,47,59,angle);
  if(phase==='ready')sprite('C',gx,gy,30);
@@ -82,8 +82,9 @@ function draw(){c.setTransform(2,0,0,2,0,0);c.fillStyle='#16444b';c.fillRect(0,0
  for(const [i,[cx,cy]] of tray.supports.entries()){if(['ready','shot'].includes(phase)||i!==target)sprite('C',cx,cy,39)}
  if(['ready','shot'].includes(phase))sprite('K',...cradle(),45);
  const [bx,by]=tray.bell;c.save();c.translate(bx,by);if(rang&&flash&&!reduced.matches)c.rotate(Math.sin(sim*36)*.15);
- c.fillStyle=called||rang?'#ffdc73':'#c39a66';c.beginPath();c.moveTo(-16,7);c.quadraticCurveTo(-10,1,-10,-5);c.bezierCurveTo(-10,-19,10,-19,10,-5);c.quadraticCurveTo(10,1,16,7);c.closePath();c.fill();label('●',0,14);c.restore();
- label(rang?'DING!':called?'CALLED BELL':'BELL',bx,by+31,10);
+ if(called||rang){c.shadowColor='#ffe36e';c.shadowBlur=8}
+ sprite('compass-bell',0,-2,37,47);c.restore();
+ if(rang||called){const title=rang?'DING!':'CALLED BELL';c.fillStyle='#352236';c.beginPath();c.roundRect(bx-40,by+22,80,17,8);c.fill();label(title,bx,by+34,10)}
  sprite('workshop-box',tray.box,427,90,57);line(tray.box-37,mouth,tray.box+37,mouth,'#ffdc91',2);
  if(phase==='roll'){
    const cx=tray.pivot+49;
@@ -92,10 +93,15 @@ function draw(){c.setTransform(2,0,0,2,0,0);c.fillStyle='#16444b';c.fillRect(0,0
    label('TAP TO FLIP',cx,356,14,'#2c2130');
  }
  c.save();if(phase==='roll'){c.shadowColor='#ffe56a';c.shadowBlur=12}
- c.translate(tray.pivot,408);c.rotate(phase==='arc'&&age<.24?-.46*(1-age/.24):.075);c.lineCap='round';line(0,0,94,0,'#a44863',15);line(0,-3,92,-3,'#ffd5a0',5);line(72,-3,92,-3,'#fff383',6);c.restore();
+ c.translate(tray.pivot,408);c.rotate(phase==='arc'&&age<.24?-.46*(1-age/.24):.075);sprite('compass-flipper',39,1,114,28);c.restore();
  if(['release','fall','roll','arc'].includes(phase))sprite('K',x,y,43,43,reduced.matches?0:phase==='arc'?age*2:0);
- if(phase==='shot')sprite('C',x,y,32);if(phase==='won'){sprite('K',tray.box,417,32);label(called&&rang?'★ GOLD SEAL ★':'DELIVERED!',192,335,22)}
- if(phase==='lost')label('TRY AGAIN',192,335,22);
+ if(phase==='shot')sprite('C',x,y,32);if(phase==='won')sprite('K',tray.box,417,32);
+ if(phase==='won'||phase==='lost'){
+   const gold=phase==='won'&&called&&rang;
+   sprite('compass-marquee',192,326,220,57);
+   label(phase==='lost'?'TRY AGAIN':gold?'GOLD SEAL':'DELIVERED!',192,332,18,'#fff1b8');
+ }
+
 }
 let last=0,acc=0;function frame(now){acc+=Math.min(.05,(now-(last||now))/1000);last=now;while(acc>=1/120){step(1/120);acc-=1/120}draw();requestAnimationFrame(frame)}
 setup('West');requestAnimationFrame(frame);
