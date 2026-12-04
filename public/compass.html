@@ -1,6 +1,9 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Krystal KaBop · Compass Trays</title>
 <style>
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at top,#285762,#091923 75%);color:#fff4d6;font:16px system-ui,sans-serif;min-height:100svh;display:grid;place-items:center}main{width:min(100%,490px);text-align:center;padding:8px 12px max(8px,env(safe-area-inset-bottom))}header,.bar,nav{display:flex;align-items:center;justify-content:center;gap:5px}header{justify-content:space-between}.brand{font-weight:900;color:#ffdd8e}button{cursor:pointer;touch-action:manipulation;background:#163541;color:#fff4d6;border:1px solid #64898b;border-radius:12px;padding:6px 10px;min-height:44px;font:700 14px system-ui}button:disabled{opacity:.48}button:focus-visible,canvas:focus-visible{outline:3px solid #ffe093}nav button,.bar button{flex:1}button[aria-pressed=true]{background:#ffd892;color:#382633}h1{font:900 clamp(20px,4vh,30px) system-ui;margin:5px 0}p{margin:3px 0 7px}.field{width:min(100%,max(218px,calc((100svh - 250px)*.8)));margin:auto}canvas{display:block;width:100%;aspect-ratio:4/5;touch-action:none;border-radius:18px;border:3px solid #f5be9e;box-shadow:0 0 0 2px #a95768}#action{flex:1.4;background:#ffe2a4;color:#3a2730}#status{min-height:2.6em;font-size:14px;color:#ffebba}.bar{margin:7px 0 4px}
+#action{min-height:50px}
+#action.flip-ready{background:#ffde59;color:#271825;border:2px solid #fff6c4;box-shadow:0 0 0 3px #ce732d,0 0 20px #ffc457;font-weight:900}
+@media(prefers-reduced-motion:no-preference){#action.flip-ready{animation:flipGlow .85s ease-in-out infinite alternate}@keyframes flipGlow{to{box-shadow:0 0 0 4px #ffad41,0 0 26px #ffcf59}}}
 </style></head><body><main><header><span class="brand">Krystal KaBop!</span><button id="bell" aria-pressed="false">Call the bell</button></header><nav aria-label="Launcher position"></nav><h1></h1><p id="goal"></p><div class="field"><canvas width="768" height="960" tabindex="0" aria-label="Tap a red Cherry to shoot. Space shoots or flips. Arrow keys nudge."></canvas></div><div class="bar"><button id="left">← Nudge</button><button id="action"></button><button id="right">Nudge →</button></div><p id="status" role="status"></p></main>
 <script>
 const $=id=>document.getElementById(id),canvas=document.querySelector('canvas'),c=canvas.getContext('2d'),art={};
@@ -18,7 +21,8 @@ for(const key of keys){const b=document.createElement('button');b.textContent=ke
 function state(next,msg){phase=next;age=0;if(msg)$('status').textContent=msg;controls()}
 function controls(){const canNudge=!nudged&&['shot','fall','arc'].includes(phase);$('left').disabled=$('right').disabled=!canNudge;
  $('bell').disabled=phase!=='ready';$('bell').setAttribute('aria-pressed',called);$('bell').textContent=called?'Bell called ✓':'Call the bell';
- $('action').disabled=!['ready','roll','won','lost'].includes(phase);$('action').textContent=phase==='ready'?'Shoot Cherry':phase==='won'||phase==='lost'?'Play again':'Flip'}
+ $('action').classList.toggle('flip-ready',phase==='roll');
+ $('action').disabled=!['ready','roll','won','lost'].includes(phase);$('action').textContent=phase==='ready'?'Shoot Cherry':phase==='won'||phase==='lost'?'Play again':phase==='roll'?'Tap to Flip':phase==='fall'||phase==='release'?'Get ready…':'Flip'}
 function setup(key){mode=key;tray=trays[key];document.querySelector('h1').textContent=key+' · '+tray.name;$('goal').textContent=tray.goal;
  for(const b of document.querySelectorAll('nav button'))b.setAttribute('aria-pressed',b.textContent===key);
  target=0;nudged=called=rang=hitPeg=false;flash=0;[x,y]=tray.gun;vx=vy=0;state('ready','Tap a Cherry to fire. Flip early for the box or near the gold tip for the bell.')}
@@ -81,7 +85,14 @@ function draw(){c.setTransform(2,0,0,2,0,0);c.fillStyle='#16444b';c.fillRect(0,0
  c.fillStyle=called||rang?'#ffdc73':'#c39a66';c.beginPath();c.moveTo(-16,7);c.quadraticCurveTo(-10,1,-10,-5);c.bezierCurveTo(-10,-19,10,-19,10,-5);c.quadraticCurveTo(10,1,16,7);c.closePath();c.fill();label('●',0,14);c.restore();
  label(rang?'DING!':called?'CALLED BELL':'BELL',bx,by+31,10);
  sprite('workshop-box',tray.box,427,90,57);line(tray.box-37,mouth,tray.box+37,mouth,'#ffdc91',2);
- c.save();c.translate(tray.pivot,408);c.rotate(phase==='arc'&&age<.24?-.46*(1-age/.24):.075);c.lineCap='round';line(0,0,94,0,'#a44863',15);line(0,-3,92,-3,'#ffd5a0',5);line(72,-3,92,-3,'#fff383',6);c.restore();
+ if(phase==='roll'){
+   const cx=tray.pivot+49;
+   c.fillStyle='#ffdd5d';c.beginPath();c.roundRect(cx-52,338,104,26,10);c.fill();
+   c.beginPath();c.moveTo(cx-7,363);c.lineTo(cx,372);c.lineTo(cx+7,363);c.closePath();c.fill();
+   label('TAP TO FLIP',cx,356,14,'#2c2130');
+ }
+ c.save();if(phase==='roll'){c.shadowColor='#ffe56a';c.shadowBlur=12}
+ c.translate(tray.pivot,408);c.rotate(phase==='arc'&&age<.24?-.46*(1-age/.24):.075);c.lineCap='round';line(0,0,94,0,'#a44863',15);line(0,-3,92,-3,'#ffd5a0',5);line(72,-3,92,-3,'#fff383',6);c.restore();
  if(['release','fall','roll','arc'].includes(phase))sprite('K',x,y,43,43,reduced.matches?0:phase==='arc'?age*2:0);
  if(phase==='shot')sprite('C',x,y,32);if(phase==='won'){sprite('K',tray.box,417,32);label(called&&rang?'★ GOLD SEAL ★':'DELIVERED!',192,335,22)}
  if(phase==='lost')label('TRY AGAIN',192,335,22);
